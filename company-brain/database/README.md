@@ -26,5 +26,24 @@
 - **المرحلة 3:** `Service`, `ServiceRequest`, `Booking`, `TourismExperience`, `City`, `Location`.
 
 ## إدارة تغييرات قاعدة البيانات (`Migrations`)
-- كل تعديل في المخطط يتم عبر `prisma/schema.prisma` ثم `Prisma Migrate` ومراجعته في `Pull Request`.
+- كل تعديل في المخطط يتم عبر [`prisma/schema.prisma`](../../prisma/schema.prisma) ثم `Prisma Migrate` ومراجعته في `Pull Request`.
 - لا تعدّل جداول الإنتاج يدوياً دون نسخة احتياطية (`Backup`).
+
+## الحالة الفعلية والأوامر الجاهزة (الخطوة أ)
+- **تم إنشاء:** [`prisma/schema.prisma`](../../prisma/schema.prisma) و[`prisma/seed.ts`](../../prisma/seed.ts) و[`src/lib/prisma.ts`](../../src/lib/prisma.ts).
+- **تم تحديث:** [`src/modules/catalog/queries.ts`](../../src/modules/catalog/queries.ts) للقراءة من `PostgreSQL` عند ضبط `DATABASE_URL` والعودة التلقائية لـ `sample-data.ts` عند غيابه.
+- **الدقة المالية:** جميع المبالغ تُخزّن بصيغة `Decimal(10, 2)` وليس `Float`.
+
+### أوامر التشغيل عند ربط قاعدة بيانات مجانية (`Neon` أو `Supabase` أو `Docker`)
+1. انسخ `.env.example` إلى `.env.local` وضع رابط `DATABASE_URL` (لا ترفع `.env.local` إلى Git أبداً).
+2. تحقق من المخطط وولّد العميل:
+   ```bash
+   npm run db:validate
+   npm run db:generate
+   ```
+3. طبّق الترحيلات واملأ البيانات التجريبية:
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   ```
+4. لتصفح الجداول بصرياً: `npm run db:studio`.

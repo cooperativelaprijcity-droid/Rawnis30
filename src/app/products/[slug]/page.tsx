@@ -5,12 +5,17 @@ import { AddToCartButton } from "@/components/AddToCartButton";
 import { buildWhatsAppShareUrl, formatMad } from "@/lib/format";
 import { getProductBySlug, getProducts, getStoreBySlug } from "@/modules/catalog/queries";
 
-export function generateStaticParams() {
-  return getProducts().map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  const products = await getProducts();
+  return products.map((p) => ({ slug: p.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }) {
-  const product = getProductBySlug(params.slug);
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}) {
+  const product = await getProductBySlug(params.slug);
   if (!product) return { title: "المنتج غير موجود" };
   return {
     title: product.title,
@@ -18,15 +23,15 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
   };
 }
 
-export default function ProductDetailPage({
+export default async function ProductDetailPage({
   params,
 }: {
   params: { slug: string };
 }) {
-  const product = getProductBySlug(params.slug);
+  const product = await getProductBySlug(params.slug);
   if (!product) notFound();
 
-  const store = getStoreBySlug(product.storeSlug);
+  const store = await getStoreBySlug(product.storeSlug);
   const shareUrl = buildWhatsAppShareUrl(
     `مرحباً، أود الاستفسار عن منتج "${product.title}" (${formatMad(product.priceMad)}) على منصة Rawnis30.`
   );
