@@ -9,6 +9,7 @@
 | [`ADR-001`](ADR-001-foundation-and-scope.md) | اعتماد Rawnis30، الميزانية الصفرية، المعمارية، ونطاق MVP | مقبول (Accepted) | 2026-12-23 |
 | [`ADR-002`](ADR-002-phase-1-ui-scaffold.md) | هيكل المرحلة 1 (Next.js 14.2.35 + Tailwind + RTL) | مقبول (Accepted) | 2026-12-24 |
 | [`ADR-003`](ADR-003-vendor-onboarding-and-admin-preview.md) | نموذج انضمام البائع ونسخة أولى من لوحة الإدارة (`/admin`) | مقبول (Accepted) | 2026-12-24 |
+| [`ADR-004`](ADR-004-prisma-postgresql-schema.md) | تصميم مخطط `PostgreSQL + Prisma` مع وضع احتياطي للعرض التجريبي | مقبول (Accepted) | 2026-12-24 |
 
 ## قالب قرار جديد (`ADR-XXX-title.md`)
 ```markdown

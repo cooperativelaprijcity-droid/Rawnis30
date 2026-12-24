@@ -1,0 +1,372 @@
+// =============================================================================
+// Rawnis30 — Prisma Schema (PostgreSQL)
+// =============================================================================
+// المرجع: company-brain/database/README.md
+// القيود:
+// - نبدأ فقط بجداول النسخة الأولى (MVP) دون تعقيد الخدمات/السياحة بعد.
+// - جميع المبالغ المالية بصيغة Decimal(10, 2) وليس Float لتفادي أخطاء التقريب.
+// - يتم حفظ سعر المنتج وقت الشراء داخل OrderItem.unitPriceMad.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// التعدادات (Enums)
+// -----------------------------------------------------------------------------
+
+enum UserRole {
+  CUSTOMER
+  VENDOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum SellerKind {
+  COOPERATIVE
+  ARTISAN
+}
+
+enum StoreStatus {
+  PENDING
+  IN_REVIEW
+  NEEDS_INFO
+  APPROVED
+  REJECTED
+}
+
+enum ProductStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+}
+
+enum CommissionStatus {
+  PENDING
+  RECORDED
+  SETTLED
+}
+
+// -----------------------------------------------------------------------------
+// المستخدمون والصلاحيات (RBAC)
+// -----------------------------------------------------------------------------
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String?  @unique
+  phone        String?  @unique
+  passwordHash String?  @map("password_hash")
+  locale       String   @default("ar")
+  role         UserRole @default(CUSTOMER)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  stores    Store[]
+  carts     Cart[]
+  orders    Order[]
+  reviews   Review[]
+  auditLogs AuditLog[] @relation("AuditActor")
+
+  @@index([role])
+  @@map("users")
+}
+
+// -----------------------------------------------------------------------------
+// المتاجر والتعاونيات والحرفيون (بما يشمل حقول طلب الانضمام والتحقق الميداني)
+// -----------------------------------------------------------------------------
+
+model Store {
+  id                    String      @id @default(cuid())
+  referenceCode         String      @unique @map("reference_code")
+  slug                  String      @unique
+  name                  String
+  kind                  SellerKind
+  status                StoreStatus @default(PENDING)
+  ownerId               String?     @map("owner_id")
+  primaryCategorySlug   String?     @map("primary_category_slug")
+
+  // بيانات التواصل والموقع (مطلوب حمايتها عبر RBAC عند ربط لوحة الإدارة)
+  contactName           String?     @map("contact_name")
+  whatsappPhone         String?     @map("whatsapp_phone")
+  city                  String
+  region                String
+
+  // القصة والوصف المعروض للعملاء
+  foundedNote           String?     @map("founded_note")
+  story                 String
+  craftMethod           String?     @map("craft_method")
+
+  // حقول نموذج الانضمام وقائمة التحقق الميدانية (/vendor و /admin)
+  productCountEstimate  Int         @default(1) @map("product_count_estimate")
+  priceRangeNote        String?     @map("price_range_note")
+  sampleMediaUrl        String?     @map("sample_media_url")
+  sellerConfirmations   Json?       @map("seller_confirmations")
+  verificationChecklist Json?       @map("verification_checklist")
+  adminNotes            String?     @map("admin_notes")
+  verifiedAt            DateTime?   @map("verified_at")
+
+  // تمييز البيانات التجريبية بوضوح
+  isDemo                Boolean     @default(false) @map("is_demo")
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+
+  owner      User?       @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  products   Product[]
+  orderItems OrderItem[]
+
+  @@index([status])
+  @@index([kind])
+  @@index([city, region])
+  @@index([ownerId])
+  @@map("stores")
+}
+
+// -----------------------------------------------------------------------------
+// التصنيفات والمنتجات والصور
+// -----------------------------------------------------------------------------
+
+model Category {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  nameAr      String     @map("name_ar")
+  nameFr      String     @map("name_fr")
+  description String
+  sortOrder   Int        @default(0) @map("sort_order")
+  parentId    String?    @map("parent_id")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Product {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  title         String
+  shortSubtitle String        @map("short_subtitle")
+  description   String
+  originNote    String        @map("origin_note")
+  priceMad      Decimal       @db.Decimal(10, 2) @map("price_mad")
+  unitLabel     String        @map("unit_label")
+  stock         Int           @default(0)
+  status        ProductStatus @default(DRAFT)
+  featured      Boolean       @default(false)
+  isDemo        Boolean       @default(false) @map("is_demo")
+
+  storeId    String @map("store_id")
+  categoryId String @map("category_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  store      Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category   Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images     ProductImage[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  reviews    Review[]
+
+  @@index([status, featured])
+  @@index([storeId])
+  @@index([categoryId])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  url       String
+  alt       String
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+// -----------------------------------------------------------------------------
+// السلة (يدعم المستخدم المسجّل أو جلسة الضيف)
+// -----------------------------------------------------------------------------
+
+model Cart {
+  id           String   @id @default(cuid())
+  userId       String?  @map("user_id")
+  sessionToken String?  @unique @map("session_token")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@index([userId])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String   @map("cart_id")
+  productId String   @map("product_id")
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
+  @@index([productId])
+  @@map("cart_items")
+}
+
+// -----------------------------------------------------------------------------
+// الطلبات وعناصر الطلب (مع حفظ السعر وقت الشراء) والعمولات اليدوية
+// -----------------------------------------------------------------------------
+
+model Order {
+  id            String        @id @default(cuid())
+  orderNumber   String        @unique @map("order_number")
+  customerId    String?       @map("customer_id")
+
+  // بيانات المستلم والشحن (COD)
+  customerName  String        @map("customer_name")
+  customerPhone String        @map("customer_phone")
+  shippingCity  String        @map("shipping_city")
+  shippingAddr  String        @map("shipping_address")
+  customerNotes String?       @map("customer_notes")
+
+  // الإجماليات والحالة
+  subtotalMad   Decimal       @db.Decimal(10, 2) @map("subtotal_mad")
+  shippingMad   Decimal       @default(0) @db.Decimal(10, 2) @map("shipping_mad")
+  totalMad      Decimal       @db.Decimal(10, 2) @map("total_mad")
+  paymentMethod PaymentMethod @default(COD) @map("payment_method")
+  status        OrderStatus   @default(PENDING_CONFIRMATION)
+  isDemo        Boolean       @default(false) @map("is_demo")
+
+  confirmedAt DateTime? @map("confirmed_at")
+  shippedAt   DateTime? @map("shipped_at")
+  deliveredAt DateTime? @map("delivered_at")
+  cancelledAt DateTime? @map("cancelled_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  customer User?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items    OrderItem[]
+
+  @@index([status, createdAt])
+  @@index([customerId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String   @id @default(cuid())
+  orderId      String   @map("order_id")
+  productId    String   @map("product_id")
+  storeId      String   @map("store_id")
+
+  // لقطة ثابتة وقت الشراء حتى لا يتأثر الطلب القديم بتغيّر الأسعار لاحقاً
+  productTitle String   @map("product_title")
+  unitLabel    String   @map("unit_label")
+  unitPriceMad Decimal  @db.Decimal(10, 2) @map("unit_price_mad")
+  quantity     Int
+  lineTotalMad Decimal  @db.Decimal(10, 2) @map("line_total_mad")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  order      Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  store      Store       @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  commission Commission?
+
+  @@index([orderId])
+  @@index([storeId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model Commission {
+  id          String           @id @default(cuid())
+  orderItemId String           @unique @map("order_item_id")
+  ratePercent Decimal          @db.Decimal(5, 2) @map("rate_percent")
+  amountMad   Decimal          @db.Decimal(10, 2) @map("amount_mad")
+  status      CommissionStatus @default(PENDING)
+  notes       String?
+  settledAt   DateTime?        @map("settled_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@map("commissions")
+}
+
+// -----------------------------------------------------------------------------
+// التقييمات وسجل العمليات الإدارية (AuditLog)
+// -----------------------------------------------------------------------------
+
+model Review {
+  id                 String   @id @default(cuid())
+  productId          String   @map("product_id")
+  userId             String   @map("user_id")
+  rating             Int
+  comment            String?
+  isVerifiedPurchase Boolean  @default(false) @map("is_verified_purchase")
+  isPublished        Boolean  @default(false) @map("is_published")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, userId])
+  @@index([productId, isPublished])
+  @@map("reviews")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?  @map("actor_id")
+  actorLabel String   @map("actor_label")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  fromStatus String?  @map("from_status")
+  toStatus   String?  @map("to_status")
+  note       String?
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

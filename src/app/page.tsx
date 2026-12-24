@@ -3,10 +3,12 @@ import { ArrowLeft, MapPin, MessageCircle, ShieldCheck, Truck } from "lucide-rea
 import { CatalogBrowser } from "@/components/CatalogBrowser";
 import { getCategories, getProducts, getStores } from "@/modules/catalog/queries";
 
-export default function HomePage() {
-  const categories = getCategories();
-  const products = getProducts();
-  const stores = getStores();
+export default async function HomePage() {
+  const [categories, products, stores] = await Promise.all([
+    getCategories(),
+    getProducts(),
+    getStores(),
+  ]);
 
   return (
     <>

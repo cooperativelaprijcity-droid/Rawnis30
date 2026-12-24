@@ -4,12 +4,17 @@ import { ArrowRight, MapPin } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { getProductsByStore, getStoreBySlug, getStores } from "@/modules/catalog/queries";
 
-export function generateStaticParams() {
-  return getStores().map((s) => ({ slug: s.slug }));
+export async function generateStaticParams() {
+  const stores = await getStores();
+  return stores.map((s) => ({ slug: s.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }) {
-  const store = getStoreBySlug(params.slug);
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}) {
+  const store = await getStoreBySlug(params.slug);
   if (!store) return { title: "المتجر غير موجود" };
   return {
     title: store.name,
@@ -17,15 +22,15 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
   };
 }
 
-export default function StoreProfilePage({
+export default async function StoreProfilePage({
   params,
 }: {
   params: { slug: string };
 }) {
-  const store = getStoreBySlug(params.slug);
+  const store = await getStoreBySlug(params.slug);
   if (!store) notFound();
 
-  const storeProducts = getProductsByStore(store.slug);
+  const storeProducts = await getProductsByStore(store.slug);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
