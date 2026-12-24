@@ -54,6 +54,11 @@ export function Footer() {
                     كيف يعمل الطلب؟
                   </Link>
                 </li>
+                <li>
+                  <Link href="/admin" className="hover:text-ink">
+                    لوحة الإدارة (تجريبية)
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
