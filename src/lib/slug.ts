@@ -17,6 +17,19 @@ export function buildStoreSlug(storeName: string): string {
   return ascii ? `${ascii}-${suffix}` : `store-${suffix}`;
 }
 
+export function buildProductSlug(title: string): string {
+  const ascii = title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 48);
+
+  const suffix = randomBytes(3).toString("hex");
+  return ascii ? `${ascii}-${suffix}` : `product-${suffix}`;
+}
+
 export function buildReferenceCode(prefix: "APP" | "ORD"): string {
   const year = new Date().getUTCFullYear();
   const suffix = randomBytes(3).toString("hex").toUpperCase();
