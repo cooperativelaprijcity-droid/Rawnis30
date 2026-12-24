@@ -7,6 +7,7 @@
 | الرقم | العنوان | الحالة | التاريخ |
 |---|---|---|---|
 | [`ADR-001`](ADR-001-foundation-and-scope.md) | اعتماد Rawnis30، الميزانية الصفرية، المعمارية، ونطاق MVP | مقبول (Accepted) | 2026-12-23 |
+| [`ADR-002`](ADR-002-phase-1-ui-scaffold.md) | هيكل المرحلة 1 (Next.js 14.2.35 + Tailwind + RTL) | مقبول (Accepted) | 2026-12-24 |
 
 ## قالب قرار جديد (`ADR-XXX-title.md`)
 ```markdown
