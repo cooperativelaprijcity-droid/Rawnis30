@@ -6,6 +6,7 @@ import {
 } from "@/lib/api-response";
 import { getPrismaClient } from "@/lib/prisma";
 import { isAdminRole } from "@/lib/rbac";
+import { isOrderMultiVendor } from "@/modules/orders/vendor-orders";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +51,7 @@ export async function GET(request: Request) {
             customerNotes: true,
             createdAt: true,
             updatedAt: true,
+            _count: { select: { items: true } },
           },
         },
       },
@@ -69,6 +71,7 @@ export async function GET(request: Request) {
         createdAt: Date;
         updatedAt: Date;
         vendorSubtotalMad: number;
+        totalOrderItems: number;
         items: Array<{
           id: string;
           productId: string;
@@ -102,15 +105,27 @@ export async function GET(request: Request) {
         existing.items.push(mappedItem);
         existing.vendorSubtotalMad += lineTotal;
       } else {
+        const { _count, ...orderMeta } = item.order;
         grouped.set(item.orderId, {
-          ...item.order,
+          ...orderMeta,
           vendorSubtotalMad: lineTotal,
+          totalOrderItems: _count.items,
           items: [mappedItem],
         });
       }
     }
 
-    const orders = Array.from(grouped.values());
+    const orders = Array.from(grouped.values()).map(
+      ({ totalOrderItems, ...order }) => ({
+        ...order,
+        isMultiVendor: isOrderMultiVendor({
+          isAdmin,
+          totalOrderItems,
+          visibleOrderItems: order.items.length,
+          visibleStoreIds: order.items.map((item) => item.storeId),
+        }),
+      })
+    );
     return jsonOk({ orders, total: orders.length });
   } catch (error) {
     console.error("GET /api/vendor/orders error:", error);

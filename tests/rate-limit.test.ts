@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getClientIp, MemoryRateLimiter } from "../src/lib/rate-limit";
+import {
+  enforceRateLimit,
+  getClientIp,
+  MemoryRateLimiter,
+} from "../src/lib/rate-limit";
 
 describe("Security — MemoryRateLimiter", () => {
   it("allows requests within limit, blocks overflow, and resets after window", () => {
@@ -59,5 +63,38 @@ describe("Security — MemoryRateLimiter", () => {
 
     const reqNone = new Request("http://localhost/test");
     assert.equal(getClientIp(reqNone), "unknown");
+  });
+
+  it("returns 429 with Retry-After when enforceRateLimit exceeds global IP scope", () => {
+    const makeReq = (ip: string) =>
+      new Request("http://localhost/api/auth/login", {
+        headers: { "x-forwarded-for": ip },
+      });
+
+    const ip = "198.51.100.250";
+    assert.equal(
+      enforceRateLimit(makeReq(ip), "test:login-ip", { limit: 2, windowMs: 60_000 }),
+      null
+    );
+    assert.equal(
+      enforceRateLimit(makeReq(ip), "test:login-ip", { limit: 2, windowMs: 60_000 }),
+      null
+    );
+    const blocked = enforceRateLimit(makeReq(ip), "test:login-ip", {
+      limit: 2,
+      windowMs: 60_000,
+    });
+    assert.ok(blocked);
+    assert.equal(blocked.status, 429);
+    assert.ok(Number(blocked.headers.get("Retry-After")) >= 1);
+
+    // عنوان IP مختلف لا يتأثر
+    assert.equal(
+      enforceRateLimit(makeReq("198.51.100.251"), "test:login-ip", {
+        limit: 2,
+        windowMs: 60_000,
+      }),
+      null
+    );
   });
 });
