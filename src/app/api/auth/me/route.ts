@@ -9,7 +9,7 @@ import {
 import { getPrismaClient } from "@/lib/prisma";
 
 export async function GET(request: Request) {
-  const auth = requireSession(request);
+  const auth = await requireSession(request);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();

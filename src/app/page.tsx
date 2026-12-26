@@ -3,6 +3,8 @@ import { ArrowLeft, MapPin, MessageCircle, ShieldCheck, Truck } from "lucide-rea
 import { CatalogBrowser } from "@/components/CatalogBrowser";
 import { getCategories, getProducts, getStores } from "@/modules/catalog/queries";
 
+export const revalidate = 60;
+
 export default async function HomePage() {
   const [categories, products, stores] = await Promise.all([
     getCategories(),

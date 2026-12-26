@@ -18,7 +18,7 @@ export async function PATCH(
   request: Request,
   context: { params: { id: string } }
 ) {
-  const auth = requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
+  const auth = await requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();
@@ -45,6 +45,8 @@ export async function PATCH(
         status: true,
         items: {
           select: {
+            productId: true,
+            quantity: true,
             storeId: true,
             store: { select: { ownerId: true } },
           },
@@ -70,7 +72,8 @@ export async function PATCH(
       );
       if (hasOtherVendorItems) {
         return jsonConflict(
-          "هذا الطلب يحتوي منتجات من عدة متاجر ويتم تحديث حالته عبر الإدارة."
+          "هذا الطلب يحتوي منتجات من عدة متاجر ويتم تحديث حالته عبر الإدارة.",
+          "MULTI_VENDOR_ORDER_REQUIRES_ADMIN"
         );
       }
     }
@@ -91,8 +94,9 @@ export async function PATCH(
 
     const now = new Date();
     const updated = await prisma.$transaction(async (tx) => {
-      const saved = await tx.order.update({
-        where: { id: order.id },
+      // تحديث مشروط بالحالة الحالية لمنع تكرار العملية (مثل مضاعفة إرجاع المخزون) عند الطلبات المتزامنة.
+      const conditionalUpdate = await tx.order.updateMany({
+        where: { id: order.id, status: order.status },
         data: {
           status: nextStatus,
           ...(nextStatus === "CONFIRMED" ? { confirmedAt: now } : {}),
@@ -100,6 +104,24 @@ export async function PATCH(
           ...(nextStatus === "DELIVERED" ? { deliveredAt: now } : {}),
           ...(nextStatus === "CANCELLED" ? { cancelledAt: now } : {}),
         },
+      });
+
+      if (conditionalUpdate.count === 0) {
+        return null;
+      }
+
+      // إعادة المخزون تلقائياً عند إلغاء الطلب لتفادي ضياع القطع المحجوزة.
+      if (nextStatus === "CANCELLED") {
+        for (const item of order.items) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: item.quantity } },
+          });
+        }
+      }
+
+      const saved = await tx.order.findUniqueOrThrow({
+        where: { id: order.id },
         select: {
           id: true,
           orderNumber: true,
@@ -116,19 +138,31 @@ export async function PATCH(
         data: {
           actorId: auth.session.userId,
           actorLabel: auth.session.name,
-          action: `تحديث حالة الطلب إلى ${nextStatus}`,
+          action:
+            nextStatus === "CANCELLED"
+              ? "إلغاء الطلب وإعادة المخزون"
+              : `تحديث حالة الطلب إلى ${nextStatus}`,
           entityType: "Order",
           entityId: order.id,
           fromStatus: order.status,
           toStatus: nextStatus,
           note:
             note ??
-            `تم تحديث حالة الطلب ${order.orderNumber} من ${order.status} إلى ${nextStatus}.`,
+            (nextStatus === "CANCELLED"
+              ? `تم إلغاء الطلب ${order.orderNumber} وإعادة كميات ${order.items.length} عنصر/عناصر إلى المخزون.`
+              : `تم تحديث حالة الطلب ${order.orderNumber} من ${order.status} إلى ${nextStatus}.`),
         },
       });
 
       return saved;
     });
+
+    if (!updated) {
+      return jsonConflict(
+        "تغيّرت حالة الطلب أثناء المعالجة. أعد تحميل الصفحة وحاول مجدداً.",
+        "ORDER_STATUS_CONFLICT"
+      );
+    }
 
     return jsonOk({ order: updated });
   } catch (error) {

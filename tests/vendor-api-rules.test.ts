@@ -6,6 +6,7 @@ import {
   updateVendorProductSchema,
 } from "../src/lib/validation";
 import { canTransitionOrderStatus } from "../src/modules/orders/status-transitions";
+import { resolveUpdatedProductStatus } from "../src/modules/catalog/product-review";
 
 describe("Vendor API — Product Zod validation", () => {
   it("accepts a valid vendor product payload with up to 2 decimal places", () => {
@@ -146,6 +147,65 @@ describe("Orders — Role-based status transitions", () => {
         toStatus: "PREPARING",
       }),
       false
+    );
+  });
+});
+
+describe("Products — Re-review on vendor edits", () => {
+  it("keeps PUBLISHED product live when VENDOR only updates stock", () => {
+    assert.equal(
+      resolveUpdatedProductStatus({
+        role: "VENDOR",
+        currentStatus: "PUBLISHED",
+        input: { stock: 25 },
+      }),
+      "PUBLISHED"
+    );
+  });
+
+  it("reverts PUBLISHED product to PENDING_REVIEW when VENDOR edits price or content", () => {
+    assert.equal(
+      resolveUpdatedProductStatus({
+        role: "VENDOR",
+        currentStatus: "PUBLISHED",
+        input: { priceMad: 199.99 },
+      }),
+      "PENDING_REVIEW"
+    );
+    assert.equal(
+      resolveUpdatedProductStatus({
+        role: "VENDOR",
+        currentStatus: "PUBLISHED",
+        input: { title: "عنوان جديد غير مراجع" },
+      }),
+      "PENDING_REVIEW"
+    );
+    assert.equal(
+      resolveUpdatedProductStatus({
+        role: "VENDOR",
+        currentStatus: "PUBLISHED",
+        input: { originNote: "ادعاء مصدر جديد" },
+      }),
+      "PENDING_REVIEW"
+    );
+  });
+
+  it("respects explicit ARCHIVED/DRAFT choice and keeps ADMIN edits PUBLISHED", () => {
+    assert.equal(
+      resolveUpdatedProductStatus({
+        role: "VENDOR",
+        currentStatus: "PUBLISHED",
+        input: { priceMad: 120, status: "ARCHIVED" },
+      }),
+      "ARCHIVED"
+    );
+    assert.equal(
+      resolveUpdatedProductStatus({
+        role: "ADMIN",
+        currentStatus: "PUBLISHED",
+        input: { priceMad: 150 },
+      }),
+      "PUBLISHED"
     );
   });
 });

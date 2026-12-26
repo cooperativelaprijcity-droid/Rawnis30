@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * - لا يُرجع أبداً عناصر تخص متجراً آخر حتى لو كان الطلب مشتركاً بين عدة بائعين.
  */
 export async function GET(request: Request) {
-  const auth = requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
+  const auth = await requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();

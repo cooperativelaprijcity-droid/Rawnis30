@@ -4,6 +4,8 @@ import { ArrowRight, MapPin } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { getProductsByStore, getStoreBySlug, getStores } from "@/modules/catalog/queries";
 
+export const revalidate = 60;
+
 export async function generateStaticParams() {
   const stores = await getStores();
   return stores.map((s) => ({ slug: s.slug }));
