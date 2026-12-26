@@ -71,6 +71,7 @@ interface VendorOrder {
   customerPhone: string;
   customerNotes: string | null;
   vendorSubtotalMad: number;
+  isMultiVendor?: boolean;
   createdAt: string;
   items: Array<{
     id: string;
@@ -898,6 +899,10 @@ export function VendorDashboard() {
                   orders.map((order) => {
                     const meta = ORDER_STATUS_META[order.status];
                     const busy = busyOrderId === order.id;
+                    const isAdmin =
+                      user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+                    const blockedMultiVendor =
+                      Boolean(order.isMultiVendor) && !isAdmin;
                     return (
                       <div
                         key={order.id}
@@ -905,12 +910,19 @@ export function VendorDashboard() {
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <p
-                              dir="ltr"
-                              className="font-mono text-sm font-bold text-ink"
-                            >
-                              {order.orderNumber}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p
+                                dir="ltr"
+                                className="font-mono text-sm font-bold text-ink"
+                              >
+                                {order.orderNumber}
+                              </p>
+                              {order.isMultiVendor && (
+                                <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                                  طلب مشترك — يُدار من الإدارة
+                                </span>
+                              )}
+                            </div>
                             <p className="mt-0.5 text-xs text-ink-muted">
                               {order.customerName} · {order.shippingCity} ·{" "}
                               {formatDateShort(order.createdAt)}
@@ -947,32 +959,38 @@ export function VendorDashboard() {
                             </strong>
                           </span>
 
-                          <div className="flex flex-wrap gap-2">
-                            {order.status === "CONFIRMED" && (
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() =>
-                                  void handleAdvanceOrder(order.id, "PREPARING")
-                                }
-                                className="inline-flex min-h-[40px] items-center rounded-full bg-ink px-4 text-xs font-semibold text-sand-50 hover:bg-clay disabled:opacity-60"
-                              >
-                                بدء التجهيز
-                              </button>
-                            )}
-                            {order.status === "PREPARING" && (
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() =>
-                                  void handleAdvanceOrder(order.id, "SHIPPED")
-                                }
-                                className="inline-flex min-h-[40px] items-center rounded-full bg-olive px-4 text-xs font-semibold text-white hover:bg-ink disabled:opacity-60"
-                              >
-                                تأكيد الشحن
-                              </button>
-                            )}
-                          </div>
+                          {blockedMultiVendor ? (
+                            <span className="text-[11px] font-medium text-amber-900">
+                              يُنسّق تحديث حالة هذا الطلب المشترك من طرف الإدارة فقط.
+                            </span>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              {order.status === "CONFIRMED" && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void handleAdvanceOrder(order.id, "PREPARING")
+                                  }
+                                  className="inline-flex min-h-[40px] items-center rounded-full bg-ink px-4 text-xs font-semibold text-sand-50 hover:bg-clay disabled:opacity-60"
+                                >
+                                  بدء التجهيز
+                                </button>
+                              )}
+                              {order.status === "PREPARING" && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void handleAdvanceOrder(order.id, "SHIPPED")
+                                  }
+                                  className="inline-flex min-h-[40px] items-center rounded-full bg-olive px-4 text-xs font-semibold text-white hover:bg-ink disabled:opacity-60"
+                                >
+                                  تأكيد الشحن
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     );

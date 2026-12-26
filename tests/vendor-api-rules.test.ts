@@ -6,6 +6,7 @@ import {
   updateVendorProductSchema,
 } from "../src/lib/validation";
 import { canTransitionOrderStatus } from "../src/modules/orders/status-transitions";
+import { isOrderMultiVendor } from "../src/modules/orders/vendor-orders";
 import { resolveUpdatedProductStatus } from "../src/modules/catalog/product-review";
 
 describe("Vendor API — Product Zod validation", () => {
@@ -206,6 +207,64 @@ describe("Products — Re-review on vendor edits", () => {
         input: { priceMad: 150 },
       }),
       "PUBLISHED"
+    );
+  });
+});
+
+describe("Vendor Orders — isOrderMultiVendor detection", () => {
+  it("flags vendor order as multi-vendor only when hidden items from another owner exist", () => {
+    // بائع بمتجر واحد وعنصرين من متجره فقط
+    assert.equal(
+      isOrderMultiVendor({
+        isAdmin: false,
+        totalOrderItems: 2,
+        visibleOrderItems: 2,
+        visibleStoreIds: ["store-a", "store-a"],
+      }),
+      false
+    );
+
+    // نفس البائع يملك متجرين ضمن نفس الطلب دون أي بائع آخر
+    assert.equal(
+      isOrderMultiVendor({
+        isAdmin: false,
+        totalOrderItems: 2,
+        visibleOrderItems: 2,
+        visibleStoreIds: ["store-a", "store-b"],
+      }),
+      false
+    );
+
+    // طلب يحتوي عنصراً إضافياً يخص بائعاً آخر
+    assert.equal(
+      isOrderMultiVendor({
+        isAdmin: false,
+        totalOrderItems: 3,
+        visibleOrderItems: 2,
+        visibleStoreIds: ["store-a", "store-a"],
+      }),
+      true
+    );
+  });
+
+  it("flags admin order as multi-vendor when multiple distinct storeIds are present", () => {
+    assert.equal(
+      isOrderMultiVendor({
+        isAdmin: true,
+        totalOrderItems: 2,
+        visibleOrderItems: 2,
+        visibleStoreIds: ["store-a", "store-b"],
+      }),
+      true
+    );
+    assert.equal(
+      isOrderMultiVendor({
+        isAdmin: true,
+        totalOrderItems: 2,
+        visibleOrderItems: 2,
+        visibleStoreIds: ["store-a", "store-a"],
+      }),
+      false
     );
   });
 });
