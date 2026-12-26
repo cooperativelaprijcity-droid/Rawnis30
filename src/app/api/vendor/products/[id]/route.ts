@@ -16,7 +16,7 @@ import { resolveUpdatedProductStatus } from "@/modules/catalog/product-review";
 
 export async function PATCH(
   request: Request,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
@@ -32,12 +32,13 @@ export async function PATCH(
     return jsonValidationError(parsed.error);
   }
 
+  const { id } = await context.params;
   const input = parsed.data;
   const prisma = getPrismaClient();
 
   try {
     const existing = await prisma.product.findUnique({
-      where: { id: context.params.id },
+      where: { id },
       select: {
         id: true,
         title: true,

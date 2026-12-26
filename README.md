@@ -11,7 +11,7 @@
 **Rawnis30** هو مشروع لمنظومة رقمية مغربية متكاملة (**Digital Business Ecosystem**) وليست مجرد متجر إلكتروني. تهدف المنصة إلى رقمنة منتجات وخدمات التعاونيات والحرفيين والمنتجين المحليين في المغرب وربطهم بالأسواق المحلية والدولية، مع قابلية التوسع لاحقاً إلى الخدمات والسياحة.
 
 هذا المستودع هو **المصدر الواحد للحقيقة (Single Source of Truth)** ويجمع:
-1. **Company Brain** — جميع الوثائق الاستراتيجية والتجارية والتقنية والقرارات (`ADR-001` إلى `ADR-010`) والملاحظات المستقلة داخل [`company-brain/`](company-brain/README.md) و[`company-brain/notes/`](company-brain/notes/README.md).
+1. **Company Brain** — جميع الوثائق الاستراتيجية والتجارية والتقنية والقرارات (`ADR-001` إلى `ADR-011`) والملاحظات المستقلة داخل [`company-brain/`](company-brain/README.md) و[`company-brain/notes/`](company-brain/notes/README.md).
 2. **الكود المصدري للمنصة** داخل `src/` ومخطط وترحيلات قاعدة البيانات داخل `prisma/`.
 
 ## خريطة المستودع
@@ -20,7 +20,7 @@
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | قواعد إلزامية لأي وكيل ذكاء اصطناعي يعمل على المشروع |
 | [`company-brain/`](company-brain/README.md) | عقل الشركة: الهوية، الاستراتيجية، نموذج العمل، التقنية، قاعدة البيانات، القرارات، و[`notes/`](company-brain/notes/README.md) |
-| `src/` | كود المنصة (`Next.js 14` + `App Router` + `API Routes` + `Auth/RBAC` + `Rate Limiting` + `Zod` + `SEO/Manifest`) |
+| `src/` | كود المنصة (`Next.js 16` + `App Router` + `API Routes` + `Auth/RBAC` + `Rate Limiting` + `Zod` + `SEO/Manifest`) |
 | `prisma/` | مخطط `PostgreSQL` (`12` جدولاً) والترحيلات الموثّقة (`init` + `RLS`) و`seed.ts` و`bootstrap-admin.ts` |
 | `public/` | الصور والملفات الثابتة |
 | `tests/` | الاختبارات الآلية (`node:test` عبر `tsx --test tests/*.test.ts`) |

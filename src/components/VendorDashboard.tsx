@@ -259,7 +259,13 @@ export function VendorDashboard() {
   }, []);
 
   useEffect(() => {
-    void loadAll();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void loadAll();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadAll]);
 
   const approvedStores = useMemo(

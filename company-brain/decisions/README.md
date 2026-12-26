@@ -16,6 +16,7 @@
 | [`ADR-008`](ADR-008-runtime-hardening-and-consistency.md) | تحصين الجلسات، إعادة المخزون عند الإلغاء، مراجعة تعديل المنتجات، وتحديث `ISR` | مقبول (Accepted) | 2026-12-26 |
 | [`ADR-009`](ADR-009-admin-moderation-vendor-dashboard-and-ci.md) | لوحة البائع (`/vendor/dashboard`)، مراجعة المنتجات والطلبات في `/admin`، الجلسة في `Header`، و`CI` | مقبول (Accepted) | 2026-12-26 |
 | [`ADR-010`](ADR-010-rate-limiting-customer-orders-seo-and-legal-drafts.md) | `Rate Limiting`، صفحة `/orders`، `SEO/Manifest`، مسودات الخصوصية والشروط، وتنبيه `npm audit` | مقبول (Accepted) | 2026-12-26 |
+| [`ADR-011`](ADR-011-upgrade-nextjs-16-and-eslint-9.md) | ترقية `Next.js 14.2.35 → 16.5.3` و`ESLint 8 → 9` وإغلاق ثغرات `npm audit` الست | مقبول (Accepted) | 2026-12-26 |
 
 ## قالب قرار جديد (`ADR-XXX-title.md`)
 ```markdown

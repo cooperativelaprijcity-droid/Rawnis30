@@ -133,7 +133,13 @@ export function AdminOrdersPanel({
   }, [dataSource, statusFilter]);
 
   useEffect(() => {
-    void loadOrders();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void loadOrders();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadOrders]);
 
   const handleTransition = async (

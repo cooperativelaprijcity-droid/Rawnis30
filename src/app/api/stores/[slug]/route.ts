@@ -3,10 +3,11 @@ import { getProductsByStore, getStoreBySlug } from "@/modules/catalog/queries";
 
 export async function GET(
   _request: Request,
-  context: { params: { slug: string } }
+  context: { params: Promise<{ slug: string }> }
 ) {
+  const { slug } = await context.params;
   try {
-    const store = await getStoreBySlug(context.params.slug);
+    const store = await getStoreBySlug(slug);
     if (!store) {
       return jsonNotFound("المتجر أو التعاونية غير موجودة.");
     }

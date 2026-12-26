@@ -1,31 +1,17 @@
 # NOTE-003: ثغرات `npm audit` الست المرتبطة بـ `Next.js 14.2.35`
 
-- **الحالة:** مفتوحة — يجب معالجتها في `PR` ترقية مستقل ومختبر
-- **التصنيف:** مؤكد (`Fact`) — تم التحقق مباشرة بأمر `npm audit --package-lock-only --json`
+- **الحالة:** مُعالجة (عبر ترقية **`Next.js 16.5.3`** و**`ESLint 9`** — `ADR-011`)
+- **التصنيف:** مؤكد (`Fact`) — تم التحقق مباشرة بأمر `npm audit`
 - **تاريخ الرصد:** 2026-12-26
-- **المصدر:** فحص `npm audit`
+- **تاريخ الإغلاق:** 2026-12-26
 - **الملفات المعنية:**
-  - `package.json`
-  - `package-lock.json`
-  - `next.config.mjs` و`.eslintrc.json` (متوقع تأثرهما عند الترقية الكبرى)
+  - `package.json` و`package-lock.json`
+  - `eslint.config.mjs` (بدل `.eslintrc.json`)
+  - جميع الصفحات وواجهات `API` العشر الديناميكية (`params: Promise<...>`)
 
-## ملخص الثغرات المؤكد
-إجمالي التنبيهات: **`6` ثغرات** (`1 moderate`, `4 high`, `1 critical`):
-
-| الحزمة | الخطورة | النطاق المتأثر | علاقة مباشرة؟ | الإصلاح المتاح عبر `npm audit` |
-|---|---|---|---|---|
-| `next` | `critical` | `<=16.3.0-preview.10` | نعم (`package.json`) | `next@16.5.3` (ترقية كبرى كاسرة) |
-| `postcss` | `high` | `<=8.5.22` | لا (تابع لـ `next`) | عبر `next@16.5.3` |
-| `eslint-config-next` | `high` | `14.0.5-canary.0 - 15.0.0-rc.1` | نعم (`devDependencies`) | `eslint-config-next@16.5.3` (ترقية كبرى كاسرة) |
-| `@next/eslint-plugin-next` | `high` | `14.0.5-canary.0 - 15.0.0-rc.1` | لا (تابع لـ `eslint-config-next`) | عبر `eslint-config-next@16.5.3` |
-| `glob` | `high` | `9.0.0 - 13.0.7` | لا (تابع لـ `eslint-config-next`) | عبر `eslint-config-next@16.5.3` |
-| `minimatch` | `moderate` | `7.0.0 - 11.0.7` | لا (تابع لـ `eslint-config-next`) | عبر `eslint-config-next@16.5.3` |
-
-## الأثر والمخاطر
-- لا يُنصح بتشغيل `npm audit fix --force` بشكل أعمى لأن الانتقال من **`Next.js 14`** إلى **`Next.js 16.5.3`** (ومعه `React 19` وإعدادات `ESLint` و`params` غير المتزامنة في `App Router`) يتضمن تغييرات كاسرة (`Breaking Changes`).
-- بعض تنبيهات `next` تشمل ثغرات خطرة (مثل `SSRF` و`DoS` و`RCE` على خوادم معينة أو معالجة `SVG`/`AVIF` في `Image Optimization`)، لذلك لا يجب تجاهلها قبل الإطلاق العام.
-
-## الخطوة المقترحة
-1. فتح فرع و`PR` مستقل لترقية `Next.js 14 → 16.5.3` (مع مراجعة `React` و`eslint-config-next` و`params` في `App Router` Routes/Pages).
-2. التحقق الكامل عبر `CI`: `db:validate`, `db:generate`, `lint`, `typecheck`, `test`, `build` ثم معاينة `Vercel` وإعادة تشغيل `npm audit`.
-3. تسجيل القرار في ملف `ADR` جديد عند اعتماد الترقية.
+## النتيجة الفعلية بعد الترقية (`ADR-011`)
+- **`next`:** ترقية من `14.2.35` إلى **`16.5.3`**.
+- **`eslint` و`eslint-config-next`:** ترقية إلى **`9.39.5`** و**`16.5.3`**.
+- **`npm audit`:** **`found 0 vulnerabilities`** (انخفاض من `6` ثغرات — `1 moderate, 4 high, 1 critical` — إلى **`0`**).
+- **`db:validate`, `db:generate`, `lint`, `typecheck`, `test` (`24/24`), `build` (`Turbopack`):** كلها ناجحة.
+- ملاحظة متابعة نتجت عن الترقية: تحذير تقادم دعم `React 18` في `Next.js 16` — مسجّل في ملف مستقل **[`NOTE-007`](NOTE-007-react-18-deprecation-and-upgrade-to-19.md)**.

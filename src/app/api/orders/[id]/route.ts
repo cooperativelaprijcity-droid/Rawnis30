@@ -11,7 +11,7 @@ import { canAccessOrder } from "@/lib/rbac";
 
 export async function GET(
   request: Request,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireSession(request);
   if (!auth.ok) return auth.response;
@@ -19,10 +19,12 @@ export async function GET(
   const dbError = ensureDatabaseReady();
   if (dbError) return dbError;
 
+  const { id } = await context.params;
+
   try {
     const prisma = getPrismaClient();
     const order = await prisma.order.findUnique({
-      where: { id: context.params.id },
+      where: { id },
       select: {
         id: true,
         orderNumber: true,
