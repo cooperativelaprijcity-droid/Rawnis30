@@ -78,6 +78,12 @@ export function AdminDashboard() {
     useState<AdminAuditEntry[]>(SAMPLE_AUDIT_LOG);
   const [hydrated, setHydrated] = useState(false);
 
+  const [dataSource, setDataSource] = useState<"demo" | "api">("demo");
+  const [authRequiredMessage, setAuthRequiredMessage] = useState<string | null>(
+    null
+  );
+  const [savingApi, setSavingApi] = useState(false);
+
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string>(
@@ -87,15 +93,198 @@ export function AdminDashboard() {
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
   const [checklistCopied, setChecklistCopied] = useState(false);
 
+  const mapApiStore = (raw: {
+    id: string;
+    referenceCode: string;
+    name: string;
+    kind: "COOPERATIVE" | "ARTISAN";
+    status: VendorApplicationStatus;
+    primaryCategorySlug: string | null;
+    contactName: string | null;
+    whatsappPhone: string | null;
+    city: string;
+    region: string;
+    story: string;
+    productCountEstimate: number;
+    priceRangeNote: string | null;
+    sampleMediaUrl: string | null;
+    sellerConfirmations: unknown;
+    verificationChecklist: unknown;
+    adminNotes: string | null;
+    createdAt: string;
+    updatedAt: string;
+    isDemo: boolean;
+  }): VendorApplication => {
+    const confirmationsObj =
+      raw.sellerConfirmations &&
+      typeof raw.sellerConfirmations === "object" &&
+      !Array.isArray(raw.sellerConfirmations)
+        ? (raw.sellerConfirmations as Partial<
+            VendorApplication["sellerConfirmations"]
+          >)
+        : {};
+    const checklistObj =
+      raw.verificationChecklist &&
+      typeof raw.verificationChecklist === "object" &&
+      !Array.isArray(raw.verificationChecklist)
+        ? (raw.verificationChecklist as Record<string, boolean>)
+        : {};
+
+    return {
+      id: raw.id,
+      referenceCode: raw.referenceCode,
+      storeName: raw.name,
+      kind: raw.kind,
+      contactName: raw.contactName ?? "",
+      whatsappPhone: raw.whatsappPhone ?? "",
+      city: raw.city,
+      region: raw.region,
+      primaryCategorySlug: raw.primaryCategorySlug ?? "",
+      productCountEstimate: raw.productCountEstimate,
+      priceRangeNote: raw.priceRangeNote ?? "",
+      story: raw.story,
+      sampleMediaUrl: raw.sampleMediaUrl ?? "",
+      sellerConfirmations: {
+        hasRealStock: Boolean(confirmationsObj.hasRealStock),
+        hasClearPricing: Boolean(confirmationsObj.hasClearPricing),
+        hasRealPhotos: Boolean(confirmationsObj.hasRealPhotos),
+        canReplyWithin24h: Boolean(confirmationsObj.canReplyWithin24h),
+        understandsManualVerification: Boolean(
+          confirmationsObj.understandsManualVerification
+        ),
+      },
+      checklist: checklistObj,
+      status: raw.status,
+      adminNotes: raw.adminNotes ?? "",
+      createdAt: raw.createdAt,
+      updatedAt: raw.updatedAt,
+      isDemo: raw.isDemo,
+    };
+  };
+
   useEffect(() => {
-    const loadedApps = loadVendorApplications();
-    const loadedAudit = loadAdminAuditLog();
-    setApplications(loadedApps);
-    setAuditLog(loadedAudit);
-    setSelectedId(loadedApps[0]?.id ?? "");
-    setNoteDraft(loadedApps[0]?.adminNotes ?? "");
-    setHydrated(true);
+    let cancelled = false;
+
+    const loadInitial = async () => {
+      try {
+        const [storesRes, overviewRes] = await Promise.all([
+          fetch("/api/admin/stores", { cache: "no-store" }),
+          fetch("/api/admin/overview", { cache: "no-store" }),
+        ]);
+
+        if (cancelled) return;
+
+        if (storesRes.ok && overviewRes.ok) {
+          const storesBody = (await storesRes.json()) as {
+            data?: { stores?: Parameters<typeof mapApiStore>[0][] };
+          };
+          const overviewBody = (await overviewRes.json()) as {
+            data?: {
+              recentAuditLogs?: Array<{
+                id: string;
+                actorLabel: string;
+                action: string;
+                entityId: string;
+                fromStatus: VendorApplicationStatus | null;
+                toStatus: VendorApplicationStatus | null;
+                note: string | null;
+                createdAt: string;
+              }>;
+            };
+          };
+
+          const liveApps = (storesBody.data?.stores ?? []).map(mapApiStore);
+          const storeNameById = new Map(
+            liveApps.map((app) => [app.id, app.storeName])
+          );
+          const liveAudit: AdminAuditEntry[] = (
+            overviewBody.data?.recentAuditLogs ?? []
+          ).map((entry) => ({
+            id: entry.id,
+            applicationId: entry.entityId,
+            storeName: storeNameById.get(entry.entityId) ?? "النظام",
+            action: entry.action,
+            fromStatus: entry.fromStatus ?? undefined,
+            toStatus: entry.toStatus ?? undefined,
+            note: entry.note ?? "",
+            actorLabel: entry.actorLabel,
+            createdAt: entry.createdAt,
+          }));
+
+          setDataSource("api");
+          setAuthRequiredMessage(null);
+          setApplications(liveApps);
+          setAuditLog(liveAudit);
+          setSelectedId(liveApps[0]?.id ?? "");
+          setNoteDraft(liveApps[0]?.adminNotes ?? "");
+          setHydrated(true);
+          return;
+        }
+
+        if (storesRes.status === 401 || storesRes.status === 403) {
+          setAuthRequiredMessage(
+            storesRes.status === 401
+              ? "قاعدة البيانات مربوطة لكن الوصول لبيانات الإدارة الحقيقية يتطلب تسجيل الدخول بحساب Admin. نعرض الآن المعاينة التجريبية المحلية."
+              : "حسابك الحالي لا يملك صلاحية Admin لعرض الطلبات الحقيقية. نعرض الآن المعاينة التجريبية المحلية."
+          );
+        }
+      } catch {
+        // نبقى في وضع العرض التجريبي المحلي عند عدم توفر الخادم
+      }
+
+      if (cancelled) return;
+      const loadedApps = loadVendorApplications();
+      const loadedAudit = loadAdminAuditLog();
+      setDataSource("demo");
+      setApplications(loadedApps);
+      setAuditLog(loadedAudit);
+      setSelectedId(loadedApps[0]?.id ?? "");
+      setNoteDraft(loadedApps[0]?.adminNotes ?? "");
+      setHydrated(true);
+    };
+
+    void loadInitial();
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const refreshLiveAudit = async (appsList: VendorApplication[]) => {
+    try {
+      const overviewRes = await fetch("/api/admin/overview", { cache: "no-store" });
+      if (!overviewRes.ok) return;
+      const overviewBody = (await overviewRes.json()) as {
+        data?: {
+          recentAuditLogs?: Array<{
+            id: string;
+            actorLabel: string;
+            action: string;
+            entityId: string;
+            fromStatus: VendorApplicationStatus | null;
+            toStatus: VendorApplicationStatus | null;
+            note: string | null;
+            createdAt: string;
+          }>;
+        };
+      };
+      const storeNameById = new Map(appsList.map((a) => [a.id, a.storeName]));
+      setAuditLog(
+        (overviewBody.data?.recentAuditLogs ?? []).map((entry) => ({
+          id: entry.id,
+          applicationId: entry.entityId,
+          storeName: storeNameById.get(entry.entityId) ?? "النظام",
+          action: entry.action,
+          fromStatus: entry.fromStatus ?? undefined,
+          toStatus: entry.toStatus ?? undefined,
+          note: entry.note ?? "",
+          actorLabel: entry.actorLabel,
+          createdAt: entry.createdAt,
+        }))
+      );
+    } catch {
+      // تجاهل فشل تحديث السجل الثانوي
+    }
+  };
 
   const showFeedback = (message: string) => {
     setFeedbackBanner(message);
@@ -148,16 +337,50 @@ export function AdminDashboard() {
     setNoteDraft(app.adminNotes);
   };
 
-  const handleToggleChecklistItem = (appId: string, itemId: string) => {
+  const handleToggleChecklistItem = async (appId: string, itemId: string) => {
+    const target = applications.find((app) => app.id === appId);
+    if (!target) return;
+    const nextChecklist = {
+      ...target.checklist,
+      [itemId]: !target.checklist[itemId],
+    };
+
+    if (dataSource === "api") {
+      setSavingApi(true);
+      try {
+        const res = await fetch(`/api/admin/stores/${appId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ checklist: nextChecklist }),
+        });
+        if (!res.ok) {
+          const err = (await res.json().catch(() => ({}))) as {
+            error?: { message?: string };
+          };
+          showFeedback(err.error?.message ?? "تعذر حفظ بند التحقق في الخادم.");
+          return;
+        }
+        const now = new Date().toISOString();
+        const updatedApps = applications.map((app) =>
+          app.id === appId ? { ...app, checklist: nextChecklist, updatedAt: now } : app
+        );
+        setApplications(updatedApps);
+        void refreshLiveAudit(updatedApps);
+        return;
+      } catch {
+        showFeedback("تعذر الاتصال بالخادم لتحديث بند التحقق.");
+        return;
+      } finally {
+        setSavingApi(false);
+      }
+    }
+
     const now = new Date().toISOString();
     const updatedApps = applications.map((app) => {
       if (app.id !== appId) return app;
       return {
         ...app,
-        checklist: {
-          ...app.checklist,
-          [itemId]: !app.checklist[itemId],
-        },
+        checklist: nextChecklist,
         updatedAt: now,
       };
     });
@@ -165,8 +388,42 @@ export function AdminDashboard() {
     saveVendorApplications(updatedApps);
   };
 
-  const handleSaveNoteOnly = () => {
+  const handleSaveNoteOnly = async () => {
     if (!selectedApp) return;
+
+    if (dataSource === "api") {
+      setSavingApi(true);
+      try {
+        const res = await fetch(`/api/admin/stores/${selectedApp.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ adminNotes: noteDraft.trim() }),
+        });
+        if (!res.ok) {
+          const err = (await res.json().catch(() => ({}))) as {
+            error?: { message?: string };
+          };
+          showFeedback(err.error?.message ?? "تعذر حفظ الملاحظة في الخادم.");
+          return;
+        }
+        const now = new Date().toISOString();
+        const updatedApps = applications.map((app) =>
+          app.id === selectedApp.id
+            ? { ...app, adminNotes: noteDraft.trim(), updatedAt: now }
+            : app
+        );
+        setApplications(updatedApps);
+        void refreshLiveAudit(updatedApps);
+        showFeedback("تم حفظ ملاحظات المراجعة في قاعدة البيانات.");
+        return;
+      } catch {
+        showFeedback("تعذر الاتصال بالخادم لحفظ الملاحظة.");
+        return;
+      } finally {
+        setSavingApi(false);
+      }
+    }
+
     const now = new Date().toISOString();
     const updatedApps = applications.map((app) =>
       app.id === selectedApp.id
@@ -186,7 +443,7 @@ export function AdminDashboard() {
     showFeedback("تم حفظ ملاحظات المراجعة محلياً.");
   };
 
-  const handleStatusChange = (nextStatus: VendorApplicationStatus) => {
+  const handleStatusChange = async (nextStatus: VendorApplicationStatus) => {
     if (!selectedApp) return;
     const progress = getChecklistProgress(selectedApp.checklist);
     if (nextStatus === "APPROVED" && !progress.allRequiredDone) {
@@ -194,6 +451,50 @@ export function AdminDashboard() {
         `لا يمكن اعتماد الموافقة الأولية قبل استكمال البنود الإلزامية (${progress.requiredCompleted}/${progress.requiredTotal}).`
       );
       return;
+    }
+
+    const statusLabel = APPLICATION_STATUS_META[nextStatus].shortLabel;
+
+    if (dataSource === "api") {
+      setSavingApi(true);
+      try {
+        const res = await fetch(`/api/admin/stores/${selectedApp.id}/approve`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            decision: nextStatus,
+            adminNotes: noteDraft.trim(),
+            checklist: selectedApp.checklist,
+          }),
+        });
+        if (!res.ok) {
+          const err = (await res.json().catch(() => ({}))) as {
+            error?: { message?: string };
+          };
+          showFeedback(err.error?.message ?? "تعذر تحديث حالة الطلب في الخادم.");
+          return;
+        }
+        const now = new Date().toISOString();
+        const updatedApps = applications.map((app) =>
+          app.id === selectedApp.id
+            ? {
+                ...app,
+                status: nextStatus,
+                adminNotes: noteDraft.trim(),
+                updatedAt: now,
+              }
+            : app
+        );
+        setApplications(updatedApps);
+        void refreshLiveAudit(updatedApps);
+        showFeedback(`تم حفظ القرار «${statusLabel}» في قاعدة البيانات.`);
+        return;
+      } catch {
+        showFeedback("تعذر الاتصال بالخادم لتحديث الحالة.");
+        return;
+      } finally {
+        setSavingApi(false);
+      }
     }
 
     const now = new Date().toISOString();
@@ -211,7 +512,6 @@ export function AdminDashboard() {
     setApplications(updatedApps);
     saveVendorApplications(updatedApps);
 
-    const statusLabel = APPLICATION_STATUS_META[nextStatus].shortLabel;
     const updatedAudit = appendAuditEntry({
       applicationId: selectedApp.id,
       storeName: selectedApp.storeName,
@@ -227,6 +527,7 @@ export function AdminDashboard() {
   };
 
   const handleResetDemo = () => {
+    if (dataSource === "api") return;
     const reset = resetDemoOnboardingData();
     setApplications(reset.applications);
     setAuditLog(reset.auditLog);
@@ -258,24 +559,57 @@ export function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* تنبيه أمني وتشغيلي واضح */}
-      <div className="rounded-2xl border border-amber-300/80 bg-amber-50 p-4 text-amber-950">
-        <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-          <div className="space-y-1 text-sm leading-relaxed">
-            <p className="font-bold">
-              نسخة أولى للعرض التجريبي فقط — بدون تسجيل دخول أو قاعدة بيانات بعد
-            </p>
-            <p className="text-amber-900">
-              جميع التعديلات تُحفظ محلياً داخل متصفحك (
-              <span dir="ltr">localStorage</span>). قبل استخدام هذه الصفحة مع
-              تعاونيات حقيقية أو نشرها للعموم، يجب ربط{" "}
-              <span dir="ltr">PostgreSQL + Prisma</span> وتفعيل المصادقة ونظام
-              الصلاحيات (<span dir="ltr">RBAC</span>).
-            </p>
+      {/* تنبيه حالة الاتصال: قاعدة بيانات حية أم مصادقة مطلوبة أم وضع تجريبي */}
+      {dataSource === "api" ? (
+        <div className="rounded-2xl border border-olive/30 bg-olive-light p-4 text-olive">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+            <div className="space-y-1 text-sm leading-relaxed">
+              <p className="font-bold">
+                متصل بقاعدة البيانات <span dir="ltr">PostgreSQL</span> (حفظ فعلي)
+              </p>
+              <p className="text-xs sm:text-sm">
+                جميع التعديلات وقرارات الموافقة تُحفظ في الخادم وتسجّل في جدول{" "}
+                <span dir="ltr">AuditLog</span> مع حماية <span dir="ltr">RBAC</span>.
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="rounded-2xl border border-amber-300/80 bg-amber-50 p-4 text-amber-950">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+              <div className="space-y-1 text-sm leading-relaxed">
+                <p className="font-bold">
+                  {authRequiredMessage
+                    ? "تسجيل دخول Admin مطلوب للبيانات الحقيقية"
+                    : "وضع العرض التجريبي فقط — قاعدة البيانات غير مربوطة بعد"}
+                </p>
+                <p className="text-amber-900">
+                  {authRequiredMessage ?? (
+                    <>
+                      جميع التعديلات تُحفظ مؤقتاً داخل متصفحك (
+                      <span dir="ltr">localStorage</span>). فور ربط{" "}
+                      <span dir="ltr">DATABASE_URL</span> و
+                      <span dir="ltr">AUTH_SECRET</span> وتسجيل الدخول بحساب{" "}
+                      <span dir="ltr">ADMIN</span> ستعمل اللوحة مباشرة على{" "}
+                      <span dir="ltr">PostgreSQL</span>.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/login"
+              className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-ink px-4 text-xs font-semibold text-sand-50 hover:bg-clay"
+            >
+              تسجيل الدخول
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* إحصائيات مختصرة */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -346,14 +680,16 @@ export function AdminDashboard() {
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={handleResetDemo}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-3.5 text-xs font-medium text-ink-muted transition-colors hover:border-sand-300 hover:text-ink"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span>إعادة ضبط البيانات التجريبية</span>
-        </button>
+        {dataSource === "demo" && (
+          <button
+            type="button"
+            onClick={handleResetDemo}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-3.5 text-xs font-medium text-ink-muted transition-colors hover:border-sand-300 hover:text-ink"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>إعادة ضبط البيانات التجريبية</span>
+          </button>
+        )}
       </div>
 
       {feedbackBanner && (
@@ -657,8 +993,9 @@ export function AdminDashboard() {
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => handleStatusChange("APPROVED")}
-                      className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-semibold transition-colors ${
+                      disabled={savingApi}
+                      onClick={() => void handleStatusChange("APPROVED")}
+                      className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-semibold transition-colors disabled:opacity-60 ${
                         selectedProgress.allRequiredDone
                           ? "bg-olive text-white hover:opacity-90"
                           : "cursor-not-allowed bg-sand-200 text-ink-soft"
@@ -669,32 +1006,36 @@ export function AdminDashboard() {
 
                     <button
                       type="button"
-                      onClick={() => handleStatusChange("IN_REVIEW")}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-clay/40 bg-clay-light px-4 text-sm font-semibold text-clay-dark transition-colors hover:bg-clay hover:text-white"
+                      disabled={savingApi}
+                      onClick={() => void handleStatusChange("IN_REVIEW")}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-clay/40 bg-clay-light px-4 text-sm font-semibold text-clay-dark transition-colors hover:bg-clay hover:text-white disabled:opacity-60"
                     >
                       قيد المراجعة
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => handleStatusChange("NEEDS_INFO")}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+                      disabled={savingApi}
+                      onClick={() => void handleStatusChange("NEEDS_INFO")}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-60"
                     >
                       طلب توضيح
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => handleStatusChange("REJECTED")}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-800 transition-colors hover:bg-red-100"
+                      disabled={savingApi}
+                      onClick={() => void handleStatusChange("REJECTED")}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-800 transition-colors hover:bg-red-100 disabled:opacity-60"
                     >
                       رفض حالياً
                     </button>
 
                     <button
                       type="button"
-                      onClick={handleSaveNoteOnly}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-sand-300 bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-sand-100"
+                      disabled={savingApi}
+                      onClick={() => void handleSaveNoteOnly()}
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-sand-300 bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-sand-100 disabled:opacity-60"
                     >
                       حفظ الملاحظة فقط
                     </button>

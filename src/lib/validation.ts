@@ -209,3 +209,93 @@ export const productFilterQuerySchema = z.object({
   category: z.string().trim().max(80).optional(),
   city: z.string().trim().max(80).optional(),
 });
+
+export const PRODUCT_STATUS_VALUES = [
+  "DRAFT",
+  "PENDING_REVIEW",
+  "PUBLISHED",
+  "ARCHIVED",
+] as const;
+
+export const createVendorProductSchema = z.object({
+  storeId: z.string().trim().min(1, "معرّف المتجر مطلوب.").max(100),
+  categorySlug: z
+    .string()
+    .trim()
+    .min(2, "المرجو اختيار التصنيف.")
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "معرّف التصنيف غير صالح."),
+  title: z
+    .string()
+    .trim()
+    .min(3, "عنوان المنتج يجب أن يتكون من 3 أحرف على الأقل.")
+    .max(140),
+  shortSubtitle: z
+    .string()
+    .trim()
+    .min(3, "أضف وصفاً قصيراً للمنتج.")
+    .max(180),
+  description: z
+    .string()
+    .trim()
+    .min(15, "وصف المنتج يجب أن يتكون من 15 حرفاً على الأقل.")
+    .max(3000),
+  originNote: z.string().trim().min(2, "اذكر مصدر المنتج أو منطقته.").max(160),
+  priceMad: z.coerce
+    .number()
+    .finite("السعر غير صالح.")
+    .positive("السعر يجب أن يكون أكبر من 0.")
+    .max(100000, "السعر يتجاوز الحد المسموح به في النسخة الأولى.")
+    .refine(
+      (val) => Math.abs(val * 100 - Math.round(val * 100)) < 1e-6,
+      { message: "السعر يجب أن لا يتجاوز منزلتين عشريتين." }
+    ),
+  unitLabel: z
+    .string()
+    .trim()
+    .min(1, "حدد الوحدة (مثل: 100 مل، 500 غ، قطعة).")
+    .max(60),
+  stock: z.coerce
+    .number()
+    .int("المخزون يجب أن يكون عدداً صحيحاً.")
+    .min(0, "المخزون لا يمكن أن يكون سالباً.")
+    .max(100000),
+  imageUrl: optionalSafeHttpUrlSchema.optional().default(""),
+  imageAlt: z.string().trim().max(180).optional().default(""),
+});
+
+export const updateVendorProductSchema = z
+  .object({
+    title: z.string().trim().min(3).max(140).optional(),
+    shortSubtitle: z.string().trim().min(3).max(180).optional(),
+    description: z.string().trim().min(15).max(3000).optional(),
+    originNote: z.string().trim().min(2).max(160).optional(),
+    priceMad: z.coerce
+      .number()
+      .finite("السعر غير صالح.")
+      .positive("السعر يجب أن يكون أكبر من 0.")
+      .max(100000)
+      .refine(
+        (val) => Math.abs(val * 100 - Math.round(val * 100)) < 1e-6,
+        { message: "السعر يجب أن لا يتجاوز منزلتين عشريتين." }
+      )
+      .optional(),
+    unitLabel: z.string().trim().min(1).max(60).optional(),
+    stock: z.coerce.number().int().min(0).max(100000).optional(),
+    status: z.enum(["DRAFT", "PENDING_REVIEW", "ARCHIVED"]).optional(),
+  })
+  .refine(
+    (data) => Object.values(data).some((value) => value !== undefined),
+    { message: "يجب إرسال حقل واحد على الأقل للتحديث." }
+  );
+
+export const updateVendorOrderStatusSchema = z.object({
+  status: z.enum([
+    "CONFIRMED",
+    "PREPARING",
+    "SHIPPED",
+    "DELIVERED",
+    "CANCELLED",
+  ]),
+  note: z.string().trim().max(500).optional(),
+});

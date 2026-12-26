@@ -81,6 +81,10 @@ export function VendorApplicationForm() {
   const [sampleMediaUrl, setSampleMediaUrl] = useState("");
   const [confirmations, setConfirmations] = useState(DEFAULT_CONFIRMATIONS);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [requiresLogin, setRequiresLogin] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [savedMode, setSavedMode] = useState<"api" | "demo">("demo");
   const [submittedApp, setSubmittedApp] = useState<VendorApplication | null>(
     null
   );
@@ -134,10 +138,12 @@ export function VendorApplicationForm() {
     return nextErrors;
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationErrors = validate();
     setErrors(validationErrors);
+    setSubmitError(null);
+    setRequiresLogin(false);
     if (Object.keys(validationErrors).length > 0) return;
 
     const parsedCount = Number.parseInt(productCountEstimate, 10);
@@ -157,9 +163,92 @@ export function VendorApplicationForm() {
       sellerConfirmations: confirmations,
     };
 
-    const created = createVendorApplication(input);
-    setSubmittedApp(created);
-    setCopied(false);
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/vendor/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+
+      if (response.ok) {
+        const body = (await response.json()) as {
+          data?: {
+            store?: {
+              id: string;
+              referenceCode: string;
+              name: string;
+              createdAt: string;
+            };
+          };
+        };
+        const createdStore = body.data?.store;
+        if (createdStore) {
+          const now = createdStore.createdAt ?? new Date().toISOString();
+          setSubmittedApp({
+            id: createdStore.id,
+            referenceCode: createdStore.referenceCode,
+            storeName: createdStore.name,
+            kind,
+            contactName: contactName.trim(),
+            whatsappPhone: whatsappPhone.trim(),
+            city: city.trim(),
+            region,
+            primaryCategorySlug,
+            productCountEstimate: input.productCountEstimate,
+            priceRangeNote: priceRangeNote.trim(),
+            story: story.trim(),
+            sampleMediaUrl: sampleMediaUrl.trim(),
+            sellerConfirmations: confirmations,
+            checklist: {},
+            status: "PENDING",
+            adminNotes: "",
+            createdAt: now,
+            updatedAt: now,
+            isDemo: false,
+          });
+          setSavedMode("api");
+          setCopied(false);
+          return;
+        }
+      }
+
+      if (response.status === 401) {
+        setRequiresLogin(true);
+        setSubmitError(
+          "يتطلب إرسال الطلب الحقيقي تسجيل الدخول أولاً لحماية بيانات البائعين."
+        );
+        return;
+      }
+
+      if (response.status === 503) {
+        // قاعدة البيانات أو AUTH_SECRET غير مضبوطة بعد -> نتابع في الوضع التجريبي المحلي
+        const created = createVendorApplication(input);
+        setSavedMode("demo");
+        setSubmittedApp(created);
+        setCopied(false);
+        return;
+      }
+
+      const errorBody = (await response.json().catch(() => ({}))) as {
+        error?: { message?: string; details?: Record<string, string[]> };
+      };
+      const firstDetail = errorBody.error?.details
+        ? Object.values(errorBody.error.details).flat()[0]
+        : undefined;
+      setSubmitError(
+        firstDetail ??
+          errorBody.error?.message ??
+          "تعذر إرسال الطلب. المرجو مراجعة الحقول والمحاولة مجدداً."
+      );
+    } catch {
+      const created = createVendorApplication(input);
+      setSavedMode("demo");
+      setSubmittedApp(created);
+      setCopied(false);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCopySummary = async () => {
@@ -186,6 +275,8 @@ export function VendorApplicationForm() {
     setSampleMediaUrl("");
     setConfirmations(DEFAULT_CONFIRMATIONS);
     setErrors({});
+    setSubmitError(null);
+    setRequiresLogin(false);
     setCopied(false);
   };
 
@@ -201,7 +292,9 @@ export function VendorApplicationForm() {
           </span>
           <div>
             <p className="text-xs font-semibold text-olive">
-              تم تسجيل الطلب تجريبياً (حفظ محلي)
+              {savedMode === "api"
+                ? "تم تسجيل الطلب في قاعدة البيانات (PENDING)"
+                : "تم تسجيل الطلب تجريبياً (حفظ محلي)"}
             </p>
             <h2 className="text-xl font-bold text-ink">
               {submittedApp.storeName}
@@ -211,7 +304,9 @@ export function VendorApplicationForm() {
 
         <div className="mt-5 rounded-2xl border border-sand-200 bg-sand-50 p-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-ink-muted">الرقم المرجعي التجريبي</span>
+            <span className="text-ink-muted">
+              {savedMode === "api" ? "الرقم المرجعي للطلب" : "الرقم المرجعي التجريبي"}
+            </span>
             <span
               dir="ltr"
               className="rounded-lg bg-white px-2.5 py-1 font-mono text-xs font-bold text-ink border border-sand-200"
@@ -220,10 +315,19 @@ export function VendorApplicationForm() {
             </span>
           </div>
           <p className="mt-3 leading-relaxed text-ink-muted">
-            هذا النموذج يعمل حالياً في وضع العرض التجريبي: حُفظ الطلب داخل
-            متصفحك فقط (<span dir="ltr">localStorage</span>) لتتمكن من تجربته
-            مباشرة داخل لوحة الإدارة <span dir="ltr">/admin</span>. لم تُرسل أي
-            بيانات إلى خادم خارجي.
+            {savedMode === "api" ? (
+              <>
+                حُفظ طلبك بنجاح داخل <span dir="ltr">PostgreSQL</span> وهو الآن
+                بانتظار مراجعة الإدارة والتحقق الميداني قبل النشر العام.
+              </>
+            ) : (
+              <>
+                هذا النموذج يعمل حالياً في وضع العرض التجريبي: حُفظ الطلب داخل
+                متصفحك فقط (<span dir="ltr">localStorage</span>) لتتمكن من تجربته
+                مباشرة داخل لوحة الإدارة <span dir="ltr">/admin</span>. لم تُرسل أي
+                بيانات إلى قاعدة بيانات حية بعد.
+              </>
+            )}
           </p>
         </div>
 
@@ -658,13 +762,34 @@ export function VendorApplicationForm() {
         )}
       </fieldset>
 
+      {submitError && (
+        <div
+          role="alert"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium leading-relaxed text-red-800"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{submitError}</span>
+          </div>
+          {requiresLogin && (
+            <Link
+              href="/login"
+              className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-sand-50 hover:bg-clay"
+            >
+              تسجيل الدخول
+            </Link>
+          )}
+        </div>
+      )}
+
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="submit"
           id="submit-vendor-application"
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-sand-50 transition-colors hover:bg-clay"
+          disabled={submitting}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-sm font-semibold text-sand-50 transition-colors hover:bg-clay disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <span>إرسال طلب الانضمام (تجريبي)</span>
+          <span>{submitting ? "جاري إرسال الطلب..." : "إرسال طلب الانضمام"}</span>
           <ArrowLeft className="h-4 w-4" />
         </button>
 

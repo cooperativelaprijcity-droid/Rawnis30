@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingBag, Store } from "lucide-react";
+import { ShoppingBag, Store, UserRound } from "lucide-react";
 import { useCart } from "@/modules/cart/cart-context";
 
 export function Header() {
@@ -61,6 +61,14 @@ export function Header() {
           >
             <Store className="h-4 w-4 text-clay" />
             <span>انضم كبائع</span>
+          </Link>
+
+          <Link
+            href="/login"
+            aria-label="تسجيل الدخول"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-sand-200 bg-white text-ink transition-colors hover:border-sand-300 hover:bg-sand-100"
+          >
+            <UserRound className="h-4 w-4" />
           </Link>
 
           <Link

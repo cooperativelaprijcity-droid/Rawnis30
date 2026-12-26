@@ -19,11 +19,11 @@
 | | `GET /api/stores/:slug` | صفحة متجر أو تعاونية ومنتجاتها | عام | منفّذ (مع Fallback للعرض) |
 | | `GET /api/categories` | قائمة التصنيفات | عام | منفّذ (مع Fallback للعرض) |
 | **لوحة البائع** | `POST /api/vendor/apply` | طلب فتح متجر/تعاونية (مع `AuditLog` وتحقق `Zod`) | مسجّل | منفّذ |
-| | `GET /api/vendor/products` | منتجات البائع نفسه فقط | `Vendor` | قيد التخطيط |
-| | `POST /api/vendor/products` | إضافة منتج جديد | `Vendor` (معتمد) | قيد التخطيط |
-| | `PATCH /api/vendor/products/:id` | تعديل السعر أو المخزون أو الوصف | `Vendor` (مالك المنتج) | قيد التخطيط |
-| | `GET /api/vendor/orders` | طلبات متجر البائع فقط | `Vendor` | قيد التخطيط |
-| | `PATCH /api/vendor/orders/:id/status` | تحديث حالة تحضير الطلب | `Vendor` | قيد التخطيط |
+| | `GET /api/vendor/products` | منتجات البائع نفسه فقط | `Vendor` / `Admin` | منفّذ |
+| | `POST /api/vendor/products` | إضافة منتج جديد (`PENDING_REVIEW`) | `Vendor` (معتمد) / `Admin` | منفّذ |
+| | `PATCH /api/vendor/products/:id` | تعديل السعر أو المخزون أو الوصف | `Vendor` (مالك المنتج) / `Admin` | منفّذ |
+| | `GET /api/vendor/orders` | طلبات متجر البائع فقط (عزل تام بين المتاجر) | `Vendor` / `Admin` | منفّذ |
+| | `PATCH /api/vendor/orders/:id/status` | تحديث حالة تحضير/شحن الطلب (طلب متجر واحد للبائع) | `Vendor` / `Admin` | منفّذ |
 | **الطلبات** | `POST /api/orders` | إنشاء طلب جديد (`COD`) وحساب السعر من الخادم وخصم المخزون ذرياً | `Customer` أو `Guest` | منفّذ |
 | | `GET /api/orders/:id` | متابعة حالة طلب محدد | صاحب الطلب أو `Admin` | منفّذ |
 | **الإدارة** | `GET /api/admin/stores?status=PENDING` | المتاجر بانتظار المراجعة | `Admin` / `Super Admin` | منفّذ |

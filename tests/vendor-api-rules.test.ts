@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  createVendorProductSchema,
+  updateVendorOrderStatusSchema,
+  updateVendorProductSchema,
+} from "../src/lib/validation";
+import { canTransitionOrderStatus } from "../src/modules/orders/status-transitions";
+
+describe("Vendor API — Product Zod validation", () => {
+  it("accepts a valid vendor product payload with up to 2 decimal places", () => {
+    const result = createVendorProductSchema.safeParse({
+      storeId: "store_123",
+      categorySlug: "natural-oils",
+      title: "زيت أركان تجميلي نقي",
+      shortSubtitle: "عصر بارد من تعاونية نسائية",
+      description: "زيت أركان طبيعي 100% معبأ في قارورة زجاجية داكنة للحفظ.",
+      originNote: "تارودانت — سوس ماسة",
+      priceMad: 145.5,
+      unitLabel: "100 مل",
+      stock: 15,
+      imageUrl: "https://example.com/argan.jpg",
+    });
+    assert.equal(result.success, true);
+  });
+
+  it("rejects negative stock, >2 decimal prices, and unsafe image URLs", () => {
+    const base = {
+      storeId: "store_123",
+      categorySlug: "natural-oils",
+      title: "زيت أركان",
+      shortSubtitle: "عصر بارد",
+      description: "وصف كامل للمنتج يفوق خمسة عشر حرفاً.",
+      originNote: "تارودانت",
+      priceMad: 100.125,
+      unitLabel: "100 مل",
+      stock: 5,
+    };
+
+    assert.equal(createVendorProductSchema.safeParse(base).success, false);
+    assert.equal(
+      createVendorProductSchema.safeParse({ ...base, priceMad: 100, stock: -1 })
+        .success,
+      false
+    );
+    assert.equal(
+      createVendorProductSchema.safeParse({
+        ...base,
+        priceMad: 100,
+        imageUrl: "javascript:alert(1)",
+      }).success,
+      false
+    );
+  });
+
+  it("requires at least one field on update and rejects PUBLISHED self-promotion", () => {
+    assert.equal(updateVendorProductSchema.safeParse({}).success, false);
+    assert.equal(
+      updateVendorProductSchema.safeParse({ stock: 12 }).success,
+      true
+    );
+    assert.equal(
+      updateVendorProductSchema.safeParse({ status: "PUBLISHED" }).success,
+      false
+    );
+    assert.equal(
+      updateVendorOrderStatusSchema.safeParse({ status: "PREPARING" }).success,
+      true
+    );
+  });
+});
+
+describe("Orders — Role-based status transitions", () => {
+  it("allows VENDOR only CONFIRMED -> PREPARING -> SHIPPED", () => {
+    assert.equal(
+      canTransitionOrderStatus({
+        role: "VENDOR",
+        fromStatus: "CONFIRMED",
+        toStatus: "PREPARING",
+      }),
+      true
+    );
+    assert.equal(
+      canTransitionOrderStatus({
+        role: "VENDOR",
+        fromStatus: "PREPARING",
+        toStatus: "SHIPPED",
+      }),
+      true
+    );
+    assert.equal(
+      canTransitionOrderStatus({
+        role: "VENDOR",
+        fromStatus: "PENDING_CONFIRMATION",
+        toStatus: "CONFIRMED",
+      }),
+      false
+    );
+    assert.equal(
+      canTransitionOrderStatus({
+        role: "VENDOR",
+        fromStatus: "SHIPPED",
+        toStatus: "DELIVERED",
+      }),
+      false
+    );
+    assert.equal(
+      canTransitionOrderStatus({
+        role: "VENDOR",
+        fromStatus: "PREPARING",
+        toStatus: "CANCELLED",
+      }),
+      false
+    );
+  });
+
+  it("allows ADMIN controlled full workflow and blocks terminal state changes", () => {
+    assert.equal(
+      canTransitionOrderStatus({
+        role: "ADMIN",
+        fromStatus: "PENDING_CONFIRMATION",
+        toStatus: "CONFIRMED",
+      }),
+      true
+    );
+    assert.equal(
+      canTransitionOrderStatus({
+        role: "SUPER_ADMIN",
+        fromStatus: "SHIPPED",
+        toStatus: "DELIVERED",
+      }),
+      true
+    );
+    assert.equal(
+      canTransitionOrderStatus({
+        role: "ADMIN",
+        fromStatus: "DELIVERED",
+        toStatus: "CANCELLED",
+      }),
+      false
+    );
+    assert.equal(
+      canTransitionOrderStatus({
+        role: "CUSTOMER",
+        fromStatus: "CONFIRMED",
+        toStatus: "PREPARING",
+      }),
+      false
+    );
+  });
+});
