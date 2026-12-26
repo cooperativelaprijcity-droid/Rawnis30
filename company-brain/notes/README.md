@@ -1,0 +1,30 @@
+# 20 — سجل الملاحظات والمتابعات (`company-brain/notes`)
+
+يجمع هذا المجلد كل ملاحظة تقنية أو أمنية أو قانونية أو تشغيلية في **ملف خاص مستقل** حتى لا تضيع وسط المحادثات ويسهل متابعتها وإغلاقها من الهاتف.
+
+## الفهرس
+
+| الرقم | الملف | العنوان | التصنيف | الحالة |
+|---|---|---|---|---|
+| `NOTE-001` | [`NOTE-001-login-rate-limit-ip-scope.md`](NOTE-001-login-rate-limit-ip-scope.md) | نطاق `Rate Limiting` في `POST /api/auth/login` ومحدد الذاكرة على `Serverless` | مؤكد (`Fact`) | مفتوحة |
+| `NOTE-002` | [`NOTE-002-readme-sync-after-pr11.md`](NOTE-002-readme-sync-after-pr11.md) | مزامنة `README.md` الرئيسي بعد دمج `PR #11` (`ADR-010`) | مؤكد (`Fact`) | مُعالجة |
+| `NOTE-003` | [`NOTE-003-nextjs-14-audit-vulnerabilities.md`](NOTE-003-nextjs-14-audit-vulnerabilities.md) | ثغرات `npm audit` الست المرتبطة بـ `Next.js 14.2.35` و`eslint-config-next@14` | مؤكد (`Fact`) | مفتوحة (PR مستقل) |
+| `NOTE-004` | [`NOTE-004-vendor-orders-multivendor-flag.md`](NOTE-004-vendor-orders-multivendor-flag.md) | الفرع القديم `feat/vendor-dashboard-ui` وغياب وسم `isMultiVendor` في `GET /api/vendor/orders` | مؤكد (`Fact`) | مفتوحة |
+| `NOTE-005` | [`NOTE-005-legal-review-privacy-and-terms.md`](NOTE-005-legal-review-privacy-and-terms.md) | المراجعة القانونية الرسمية لمسودتي `/privacy` و`/terms` في المغرب | مطلوب مراجعته قانونياً | مفتوحة |
+| `NOTE-006` | [`NOTE-006-live-supabase-and-pilot-setup.md`](NOTE-006-live-supabase-and-pilot-setup.md) | ربط `Supabase` الحي وحسم مدينة الإطلاق التجريبي وأول التعاونيات | مؤجل / قرار مؤسس (`TBD`) | مفتوحة |
+
+## قالب ملاحظة جديدة (`NOTE-XXX-short-slug.md`)
+
+```markdown
+# NOTE-XXX: عنوان الملاحظة
+
+- **الحالة:** مفتوحة / مُعالجة / مؤجلة
+- **التصنيف:** مؤكد (`Fact`) / افتراض يحتاج اختباراً / مطلوب مراجعته قانونياً أو مالياً
+- **تاريخ الرصد:** YYYY-MM-DD
+- **المصدر:** (مثلاً PR / مراجعة كود / `npm audit`)
+- **الملفات المعنية:** مسارات دقيقة
+
+## الوصف
+## الأثر والمخاطر
+## الخطوة المقترحة
+```
