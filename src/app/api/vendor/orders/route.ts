@@ -50,11 +50,13 @@ export async function GET(request: Request) {
             customerNotes: true,
             createdAt: true,
             updatedAt: true,
+            _count: { select: { items: true } },
           },
         },
       },
     });
 
+    const totalItemsByOrderId = new Map<string, number>();
     const grouped = new Map<
       string,
       {
@@ -69,6 +71,7 @@ export async function GET(request: Request) {
         createdAt: Date;
         updatedAt: Date;
         vendorSubtotalMad: number;
+        isMultiVendor: boolean;
         items: Array<{
           id: string;
           productId: string;
@@ -101,10 +104,16 @@ export async function GET(request: Request) {
       if (existing) {
         existing.items.push(mappedItem);
         existing.vendorSubtotalMad += lineTotal;
+        const totalItemsInOrder = totalItemsByOrderId.get(item.orderId) ?? existing.items.length;
+        existing.isMultiVendor = totalItemsInOrder > existing.items.length;
       } else {
+        const { _count, ...orderMeta } = item.order;
+        const totalItemsInOrder = _count.items;
+        totalItemsByOrderId.set(item.orderId, totalItemsInOrder);
         grouped.set(item.orderId, {
-          ...item.order,
+          ...orderMeta,
           vendorSubtotalMad: lineTotal,
+          isMultiVendor: totalItemsInOrder > 1,
           items: [mappedItem],
         });
       }

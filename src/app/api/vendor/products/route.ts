@@ -43,6 +43,7 @@ export async function GET(request: Request) {
         slug: true,
         title: true,
         shortSubtitle: true,
+        description: true,
         originNote: true,
         priceMad: true,
         unitLabel: true,

@@ -27,14 +27,24 @@ export default function VendorPage() {
           <span>العودة إلى الرئيسية</span>
         </Link>
 
-        <Link
-          href="/admin"
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-4 text-xs font-semibold text-ink transition-colors hover:border-clay hover:text-clay"
-        >
-          <ClipboardCheck className="h-4 w-4 text-clay" />
-          <span>لوحة المراجعة التجريبية</span>
-          <ArrowLeft className="h-3.5 w-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/vendor/dashboard"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-sand-50 transition-colors hover:bg-clay"
+          >
+            <span>لوحة البائع (المنتجات والطلبات)</span>
+            <ArrowLeft className="h-3.5 w-3.5" />
+          </Link>
+
+          <Link
+            href="/admin"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-4 text-xs font-semibold text-ink transition-colors hover:border-clay hover:text-clay"
+          >
+            <ClipboardCheck className="h-4 w-4 text-clay" />
+            <span>لوحة المراجعة التجريبية</span>
+            <ArrowLeft className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
 
       <div className="mt-6 space-y-4">

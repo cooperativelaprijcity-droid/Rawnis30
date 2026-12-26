@@ -70,6 +70,8 @@ export function LoginForm() {
       router.refresh();
       if (role === "ADMIN" || role === "SUPER_ADMIN") {
         router.push("/admin");
+      } else if (role === "VENDOR") {
+        router.push("/vendor/dashboard");
       } else {
         router.push("/vendor");
       }
