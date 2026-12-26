@@ -15,7 +15,10 @@ import {
   parseJsonBody,
 } from "@/lib/api-response";
 import { getPrismaClient } from "@/lib/prisma";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validation";
+
+const LOGIN_RATE_LIMIT = { limit: 10, windowMs: 15 * 60 * 1000 }; // 10 محاولات / 15 دقيقة
 
 export async function POST(request: Request) {
   const dbError = ensureDatabaseReady();
@@ -33,6 +36,12 @@ export async function POST(request: Request) {
   }
 
   const { email, password } = parsed.data;
+  const rateLimitError = enforceRateLimit(request, "auth:login", {
+    ...LOGIN_RATE_LIMIT,
+    subject: email,
+  });
+  if (rateLimitError) return rateLimitError;
+
   const prisma = getPrismaClient();
 
   try {

@@ -25,7 +25,8 @@
 | | `PATCH /api/vendor/products/:id` | تعديل السعر أو المخزون أو الوصف | `Vendor` (مالك المنتج) / `Admin` | منفّذ |
 | | `GET /api/vendor/orders` | طلبات متجر البائع فقط (عزل تام بين المتاجر) | `Vendor` / `Admin` | منفّذ |
 | | `PATCH /api/vendor/orders/:id/status` | تحديث حالة تحضير/شحن الطلب (طلب متجر واحد للبائع) | `Vendor` / `Admin` | منفّذ |
-| **الطلبات** | `POST /api/orders` | إنشاء طلب جديد (`COD`) وحساب السعر من الخادم وخصم المخزون ذرياً | `Customer` أو `Guest` | منفّذ |
+| **الطلبات** | `GET /api/orders` | قائمة طلبات المستخدم المسجّل (عزل صارم بـ `customerId`) | مسجّل | منفّذ |
+| | `POST /api/orders` | إنشاء طلب جديد (`COD`) وحساب السعر من الخادم وخصم المخزون ذرياً (+ `Rate Limit`) | `Customer` أو `Guest` | منفّذ |
 | | `GET /api/orders/:id` | متابعة حالة طلب محدد | صاحب الطلب أو `Admin` | منفّذ |
 | **الإدارة** | `GET /api/admin/stores?status=PENDING` | المتاجر بانتظار المراجعة | `Admin` / `Super Admin` | منفّذ |
 | | `PATCH /api/admin/stores/:id` | تحديث حالة المتجر أو قائمة التحقق أو الملاحظات | `Admin` / `Super Admin` | منفّذ |

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -152,6 +153,17 @@ export function Header() {
               <span className="hidden sm:inline">
                 {isVendor ? "لوحة البائع" : "طلبي كبائع"}
               </span>
+            </Link>
+          )}
+
+          {user && (
+            <Link
+              href="/orders"
+              aria-label="طلباتي"
+              title="طلباتي"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-sand-200 bg-white text-ink transition-colors hover:border-clay hover:text-clay"
+            >
+              <ClipboardList className="h-4 w-4" />
             </Link>
           )}
 

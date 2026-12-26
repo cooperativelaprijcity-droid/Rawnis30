@@ -17,7 +17,10 @@ import {
   parseJsonBody,
 } from "@/lib/api-response";
 import { getPrismaClient } from "@/lib/prisma";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validation";
+
+const REGISTER_RATE_LIMIT = { limit: 5, windowMs: 60 * 60 * 1000 }; // 5 حسابات / ساعة لكل IP
 
 export async function POST(request: Request) {
   const dbError = ensureDatabaseReady();
@@ -25,6 +28,13 @@ export async function POST(request: Request) {
 
   const authError = ensureAuthReady();
   if (authError) return authError;
+
+  const rateLimitError = enforceRateLimit(
+    request,
+    "auth:register",
+    REGISTER_RATE_LIMIT
+  );
+  if (rateLimitError) return rateLimitError;
 
   const body = await parseJsonBody(request);
   if (!body.ok) return body.response;

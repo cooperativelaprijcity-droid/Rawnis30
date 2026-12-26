@@ -15,6 +15,7 @@
 | [`ADR-007`](ADR-007-supabase-prisma-migrations-and-rls.md) | إعداد `Supabase + Prisma` بالطريقة الصحيحة (`DIRECT_URL` + ترحيلات موثّقة + `RLS` + `bootstrap-admin`) | مقبول (Accepted) | 2026-12-26 |
 | [`ADR-008`](ADR-008-runtime-hardening-and-consistency.md) | تحصين الجلسات، إعادة المخزون عند الإلغاء، مراجعة تعديل المنتجات، وتحديث `ISR` | مقبول (Accepted) | 2026-12-26 |
 | [`ADR-009`](ADR-009-admin-moderation-vendor-dashboard-and-ci.md) | لوحة البائع (`/vendor/dashboard`)، مراجعة المنتجات والطلبات في `/admin`، الجلسة في `Header`، و`CI` | مقبول (Accepted) | 2026-12-26 |
+| [`ADR-010`](ADR-010-rate-limiting-customer-orders-seo-and-legal-drafts.md) | `Rate Limiting`، صفحة `/orders`، `SEO/Manifest`، مسودات الخصوصية والشروط، وتنبيه `npm audit` | مقبول (Accepted) | 2026-12-26 |
 
 ## قالب قرار جديد (`ADR-XXX-title.md`)
 ```markdown

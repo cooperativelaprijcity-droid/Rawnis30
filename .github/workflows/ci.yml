@@ -14,8 +14,6 @@ jobs:
     name: Validate, Lint, Typecheck, Test & Build
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/rawnis30_ci?schema=public
-      DIRECT_URL: postgresql://placeholder:placeholder@localhost:5432/rawnis30_ci?schema=public
       NEXT_TELEMETRY_DISABLED: "1"
 
     steps:
@@ -32,6 +30,9 @@ jobs:
         run: npm ci
 
       - name: Validate Prisma schema
+        env:
+          DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/rawnis30_ci?schema=public
+          DIRECT_URL: postgresql://placeholder:placeholder@localhost:5432/rawnis30_ci?schema=public
         run: npm run db:validate
 
       - name: Generate Prisma client
