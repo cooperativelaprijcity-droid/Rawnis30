@@ -12,6 +12,7 @@
 | [`ADR-004`](ADR-004-prisma-postgresql-schema.md) | تصميم مخطط `PostgreSQL + Prisma` مع وضع احتياطي للعرض التجريبي | مقبول (Accepted) | 2026-12-24 |
 | [`ADR-005`](ADR-005-auth-rbac-and-api-routes.md) | تفعيل المصادقة المبدئية و`RBAC` ونقاط `API` الأساسية مع تحقق `Zod` | مقبول (Accepted) | 2026-12-24 |
 | [`ADR-006`](ADR-006-vendor-apis-and-ui-wiring.md) | نقاط `API` الخاصة بلوحة البائع وربط واجهات `/vendor` و`/admin` و`/cart` | مقبول (Accepted) | 2026-12-24 |
+| [`ADR-007`](ADR-007-supabase-prisma-migrations-and-rls.md) | إعداد `Supabase + Prisma` بالطريقة الصحيحة (`DIRECT_URL` + ترحيلات موثّقة + `RLS` + `bootstrap-admin`) | مقبول (Accepted) | 2026-12-26 |
 
 ## قالب قرار جديد (`ADR-XXX-title.md`)
 ```markdown
