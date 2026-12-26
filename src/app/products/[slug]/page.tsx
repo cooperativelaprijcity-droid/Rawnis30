@@ -5,6 +5,8 @@ import { AddToCartButton } from "@/components/AddToCartButton";
 import { buildWhatsAppShareUrl, formatMad } from "@/lib/format";
 import { getProductBySlug, getProducts, getStoreBySlug } from "@/modules/catalog/queries";
 
+export const revalidate = 60;
+
 export async function generateStaticParams() {
   const products = await getProducts();
   return products.map((p) => ({ slug: p.slug }));

@@ -20,7 +20,7 @@ import { createVendorProductSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const auth = requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
+  const auth = await requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();
@@ -73,7 +73,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
+  const auth = await requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();

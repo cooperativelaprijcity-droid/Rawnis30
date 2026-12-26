@@ -6,8 +6,10 @@ import {
 } from "@/lib/api-response";
 import { getPrismaClient } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
-  const auth = requireRole(request, ["ADMIN", "SUPER_ADMIN"]);
+  const auth = await requireRole(request, ["ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();

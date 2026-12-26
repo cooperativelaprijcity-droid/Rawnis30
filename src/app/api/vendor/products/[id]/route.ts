@@ -12,12 +12,13 @@ import {
 import { getPrismaClient } from "@/lib/prisma";
 import { canManageStore } from "@/lib/rbac";
 import { updateVendorProductSchema } from "@/lib/validation";
+import { resolveUpdatedProductStatus } from "@/modules/catalog/product-review";
 
 export async function PATCH(
   request: Request,
   context: { params: { id: string } }
 ) {
-  const auth = requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
+  const auth = await requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();
@@ -53,6 +54,14 @@ export async function PATCH(
       return jsonForbidden("لا يمكنك تعديل منتج لا يخص متجرك.");
     }
 
+    const nextStatus = resolveUpdatedProductStatus({
+      role: auth.session.role,
+      currentStatus: existing.status,
+      input,
+    });
+    const revertedToReview =
+      existing.status === "PUBLISHED" && nextStatus === "PENDING_REVIEW";
+
     const updated = await prisma.$transaction(async (tx) => {
       const product = await tx.product.update({
         where: { id: existing.id },
@@ -74,7 +83,7 @@ export async function PATCH(
             ? { unitLabel: input.unitLabel }
             : {}),
           ...(input.stock !== undefined ? { stock: input.stock } : {}),
-          ...(input.status !== undefined ? { status: input.status } : {}),
+          ...(nextStatus !== existing.status ? { status: nextStatus } : {}),
         },
         select: {
           id: true,
@@ -93,12 +102,16 @@ export async function PATCH(
         data: {
           actorId: auth.session.userId,
           actorLabel: auth.session.name,
-          action: "تعديل منتج البائع",
+          action: revertedToReview
+            ? "تعديل منتج منشور وإعادته للمراجعة"
+            : "تعديل منتج البائع",
           entityType: "Product",
           entityId: existing.id,
           fromStatus: existing.status,
           toStatus: product.status,
-          note: `تم تعديل المنتج «${product.title}» داخل متجر «${existing.store.name}».`,
+          note: revertedToReview
+            ? `تم تعديل بيانات أو سعر المنتج «${product.title}» داخل متجر «${existing.store.name}» وأُعيد إلى PENDING_REVIEW.`
+            : `تم تعديل المنتج «${product.title}» داخل متجر «${existing.store.name}».`,
         },
       });
 

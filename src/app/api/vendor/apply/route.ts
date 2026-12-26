@@ -15,7 +15,7 @@ import { createEmptyChecklist } from "@/modules/vendor-onboarding/checklist";
 
 export async function POST(request: Request) {
   // يتطلب تسجيل دخول لحماية البائعين ومنع الطلبات العشوائية (راجع company-brain/api/README.md).
-  const auth = requireRole(request, ["CUSTOMER", "VENDOR", "ADMIN", "SUPER_ADMIN"]);
+  const auth = await requireRole(request, ["CUSTOMER", "VENDOR", "ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();

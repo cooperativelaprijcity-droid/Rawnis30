@@ -13,7 +13,7 @@ export async function GET(
   request: Request,
   context: { params: { id: string } }
 ) {
-  const auth = requireSession(request);
+  const auth = await requireSession(request);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();

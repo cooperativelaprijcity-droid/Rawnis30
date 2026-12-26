@@ -21,7 +21,7 @@ export async function PATCH(
   request: Request,
   context: { params: { id: string } }
 ) {
-  const auth = requireRole(request, ["ADMIN", "SUPER_ADMIN"]);
+  const auth = await requireRole(request, ["ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
 
   const dbError = ensureDatabaseReady();

@@ -9,7 +9,7 @@
 
 ## القرار
 1. **إصدار مستقر وبسيط:** اعتماد `prisma@^5.22.0` و`@prisma/client@^5.22.0` مع `tsx` لتشغيل سكريبت التعبئة (`prisma/seed.ts`).
-2. **جداول MVP الـ 11 فقط (`prisma/schema.prisma`):**
+2. **جداول MVP الـ 12 فقط (`prisma/schema.prisma`):**
    - `User`, `Store`, `Category`, `Product`, `ProductImage`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Commission`, `Review`, `AuditLog`.
    - دمج حقول طلب انضمام البائع وقائمة التحقق الميدانية داخل `Store` لتفادي تكرار الجداول بين `/vendor` و`/admin`.
 3. **الدقة المالية والتاريخية:**

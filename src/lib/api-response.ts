@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { ZodError } from "zod";
 import { getSessionFromRequest, isAuthConfigured } from "./auth";
-import { isDatabaseConfigured } from "./prisma";
+import { getPrismaClient, isDatabaseConfigured } from "./prisma";
 import { hasRole, type SessionUser, type UserRole } from "./rbac";
 
 /**
@@ -61,8 +61,8 @@ export function jsonNotFound(message = "العنصر المطلوب غير مو�
   return jsonError(message, 404, "NOT_FOUND");
 }
 
-export function jsonConflict(message: string) {
-  return jsonError(message, 409, "CONFLICT");
+export function jsonConflict(message: string, code = "CONFLICT") {
+  return jsonError(message, 409, code);
 }
 
 export function jsonServiceUnavailable(code: string, message: string) {
@@ -107,24 +107,67 @@ export function ensureAuthReady(): NextResponse | null {
   return null;
 }
 
-export function requireSession(
+/**
+ * يتحقق من صلاحية الجلسة الموقّعة ويعيد قراءة الدور وحالة التفعيل (isActive)
+ * مباشرة من PostgreSQL حتى تنعكس الترقيات أو تعطيل الحسابات فوراً دون انتظار انتهاء Cookie.
+ */
+export async function requireSession(
   request: Request
-): { ok: true; session: SessionUser } | { ok: false; response: NextResponse } {
+): Promise<{ ok: true; session: SessionUser } | { ok: false; response: NextResponse }> {
   const authNotReady = ensureAuthReady();
   if (authNotReady) return { ok: false, response: authNotReady };
 
-  const session = getSessionFromRequest(request);
-  if (!session) {
+  const tokenSession = getSessionFromRequest(request);
+  if (!tokenSession) {
     return { ok: false, response: jsonUnauthorized() };
   }
-  return { ok: true, session };
+
+  const dbNotReady = ensureDatabaseReady();
+  if (dbNotReady) return { ok: false, response: dbNotReady };
+
+  try {
+    const prisma = getPrismaClient();
+    const user = await prisma.user.findUnique({
+      where: { id: tokenSession.userId },
+      select: {
+        id: true,
+        role: true,
+        name: true,
+        email: true,
+        isActive: true,
+      },
+    });
+
+    if (!user || !user.isActive) {
+      return {
+        ok: false,
+        response: jsonUnauthorized("الجلسة غير صالحة أو تم تعطيل الحساب."),
+      };
+    }
+
+    return {
+      ok: true,
+      session: {
+        userId: user.id,
+        role: user.role,
+        name: user.name,
+        email: user.email,
+      },
+    };
+  } catch (error) {
+    console.error("Session verification error:", error);
+    return {
+      ok: false,
+      response: jsonError("تعذر التحقق من الجلسة حالياً.", 500, "INTERNAL_ERROR"),
+    };
+  }
 }
 
-export function requireRole(
+export async function requireRole(
   request: Request,
   allowedRoles: readonly UserRole[]
-): { ok: true; session: SessionUser } | { ok: false; response: NextResponse } {
-  const auth = requireSession(request);
+): Promise<{ ok: true; session: SessionUser } | { ok: false; response: NextResponse }> {
+  const auth = await requireSession(request);
   if (!auth.ok) return auth;
 
   if (!hasRole(auth.session.role, allowedRoles)) {

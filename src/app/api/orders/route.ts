@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
-  const session = isAuthConfigured() ? getSessionFromRequest(request) : null;
+  const tokenSession = isAuthConfigured() ? getSessionFromRequest(request) : null;
 
   // دمج الكميات إذا تكرر نفس productId في القائمة
   const quantityByProductId = new Map<string, number>();
@@ -61,6 +61,17 @@ export async function POST(request: Request) {
   const prisma = getPrismaClient();
 
   try {
+    const activeCustomer = tokenSession
+      ? await prisma.user.findUnique({
+          where: { id: tokenSession.userId },
+          select: { id: true, name: true, isActive: true },
+        })
+      : null;
+    const session =
+      activeCustomer && activeCustomer.isActive
+        ? { userId: activeCustomer.id, name: activeCustomer.name }
+        : null;
+
     const order = await prisma.$transaction(async (tx) => {
       const products = await tx.product.findMany({
         where: {
@@ -212,7 +223,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof OrderValidationError) {
       if (error.status === 409) {
-        return jsonConflict(error.message);
+        return jsonConflict(error.message, error.code);
       }
       return jsonError(error.message, error.status, error.code);
     }
