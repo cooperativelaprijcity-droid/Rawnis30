@@ -29,21 +29,39 @@
 - كل تعديل في المخطط يتم عبر [`prisma/schema.prisma`](../../prisma/schema.prisma) ثم `Prisma Migrate` ومراجعته في `Pull Request`.
 - لا تعدّل جداول الإنتاج يدوياً دون نسخة احتياطية (`Backup`).
 
-## الحالة الفعلية والأوامر الجاهزة (الخطوة أ)
-- **تم إنشاء:** [`prisma/schema.prisma`](../../prisma/schema.prisma) و[`prisma/seed.ts`](../../prisma/seed.ts) و[`src/lib/prisma.ts`](../../src/lib/prisma.ts).
-- **تم تحديث:** [`src/modules/catalog/queries.ts`](../../src/modules/catalog/queries.ts) للقراءة من `PostgreSQL` عند ضبط `DATABASE_URL` والعودة التلقائية لـ `sample-data.ts` عند غيابه.
+## الحالة الفعلية والأوامر الجاهزة (إعداد Supabase + Prisma الصحيح)
+- **تم إنشاء:**
+  - [`prisma/schema.prisma`](../../prisma/schema.prisma) (يضم `DATABASE_URL` و`DIRECT_URL` + 12 جدولاً لـ MVP).
+  - [`prisma/migrations/20261226000000_init/migration.sql`](../../prisma/migrations/20261226000000_init/migration.sql) (ترحيل أولي موثّق لجميع الجداول والقيود والفهارس).
+  - [`prisma/migrations/20261226000001_enable_rls/migration.sql`](../../prisma/migrations/20261226000001_enable_rls/migration.sql) (تفعيل `Row Level Security` على جميع جداول `public` لمنع تسريب البيانات عبر واجهة `PostgREST` العامة في Supabase).
+  - [`prisma/migrations/migration_lock.toml`](../../prisma/migrations/migration_lock.toml).
+  - [`prisma/seed.ts`](../../prisma/seed.ts) (بيانات عرض تجريبية موسومة بـ `isDemo: true`).
+  - [`prisma/bootstrap-admin.ts`](../../prisma/bootstrap-admin.ts) (إنشاء أول حساب `SUPER_ADMIN` عبر متغيرات البيئة فقط).
+  - [`src/lib/prisma.ts`](../../src/lib/prisma.ts).
 - **الدقة المالية:** جميع المبالغ تُخزّن بصيغة `Decimal(10, 2)` وليس `Float`.
 
-### أوامر التشغيل عند ربط قاعدة بيانات مجانية (`Neon` أو `Supabase` أو `Docker`)
-1. انسخ `.env.example` إلى `.env.local` وضع رابط `DATABASE_URL` (لا ترفع `.env.local` إلى Git أبداً).
+### قائمة التحقق الكاملة لربط `Supabase Free Tier` بشكل صحيح
+1. انسخ `.env.example` إلى `.env.local` *(لا ترفع `.env.local` إلى Git أبداً)* واضبط:
+   - `DATABASE_URL` = رابط **Transaction-mode pooler** (منفذ `6543` مع `?pgbouncer=true`).
+   - `DIRECT_URL` = رابط **Session-mode pooler** (منفذ `5432` — يدعم `IPv4`).
+   - `AUTH_SECRET` = مفتاح عشوائي قوي (32 حرفاً على الأقل عبر `openssl rand -base64 32`).
 2. تحقق من المخطط وولّد العميل:
    ```bash
    npm run db:validate
    npm run db:generate
    ```
-3. طبّق الترحيلات واملأ البيانات التجريبية:
+3. طبّق الترحيلات الموثّقة (تشمل الجداول الـ 12 + تفعيل `RLS`):
    ```bash
-   npm run db:migrate
+   npm run db:deploy
+   ```
+   *(ملاحظة: في بيئة التطوير المحلية على قاعدة جديدة يمكنك استخدام `npm run db:migrate`).*
+4. املأ بيانات العرض التجريبية (`isDemo: true`):
+   ```bash
    npm run db:seed
    ```
-4. لتصفح الجداول بصرياً: `npm run db:studio`.
+5. أنشئ أول حساب مدير عام (`SUPER_ADMIN`) لتسجيل الدخول إلى `/admin` (مرر القيم مؤقتاً ثم لا تترك كلمة المرور في الملفات):
+   ```bash
+   ADMIN_NAME="Rawnis30 Founder" ADMIN_EMAIL="YOUR_EMAIL" ADMIN_PASSWORD="STRONG_PASSWORD" npm run db:bootstrap-admin
+   ```
+6. لتصفح الجداول بصرياً: `npm run db:studio` أو **Table Editor** داخل Supabase.
+7. **تحقق أمان إضافي في Supabase:** تأكد داخل `Table Editor` أو `Database → Tables` أن جميع الجداول الـ 12 يظهر بجانبها وسم **`RLS Enabled`** (وكذلك `_prisma_migrations` إن رغبت بحمايته: `ALTER TABLE "public"."_prisma_migrations" ENABLE ROW LEVEL SECURITY;`).
