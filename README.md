@@ -1,6 +1,6 @@
 # Rawnis30 — Company Brain & Digital Marketplace Platform
 
-> **الحالة الحالية:** المرحلة 1 — `MVP` (الواجهات + `API` + `Auth/RBAC` + `Prisma/Supabase Migrations & RLS`)
+> **الحالة الحالية:** المرحلة 1 — `MVP` (الواجهات + `/vendor/dashboard` + مراجعة المنتجات والطلبات في `/admin` + `API` + `Auth/RBAC` + `Prisma/Supabase Migrations & RLS` + `CI`)
 > **الوضع القانوني الحالي:** مبادرة فردية (Individual / Solo Founder)
 > **الميزانية الحالية:** `0` درهم (الاعتماد على الخطط المجانية Free Tiers فقط)
 > **فئة الإطلاق الأولى (MVP):** منتجات التعاونيات المغربية والصناعة التقليدية
@@ -24,7 +24,7 @@
 | `prisma/` | مخطط `PostgreSQL` (`12` جدولاً) والترحيلات الموثّقة (`init` + `RLS`) و`seed.ts` و`bootstrap-admin.ts` |
 | `public/` | الصور والملفات الثابتة |
 | `tests/` | الاختبارات الآلية (`node:test` عبر `tsx --test tests/*.test.ts`) |
-| `.github/` | قوالب المهام (`Issues`) وطلبات الدمج (`Pull Requests`) |
+| `.github/` | فحص تلقائي (`GitHub Actions CI`) وقوالب المهام (`Issues`) وطلبات الدمج (`Pull Requests`) |
 | [`.env.example`](.env.example) | أسماء متغيرات البيئة المطلوبة (دون أسرار حقيقية) |
 
 ## حقائق مؤكدة vs أمور لم تُحسم بعد
