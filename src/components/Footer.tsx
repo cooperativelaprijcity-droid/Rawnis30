@@ -38,6 +38,11 @@ export function Footer() {
                     سلة المشتريات
                   </Link>
                 </li>
+                <li>
+                  <Link href="/orders" className="hover:text-ink">
+                    متابعة طلباتي
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -50,13 +55,13 @@ export function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#how-it-works" className="hover:text-ink">
-                    كيف يعمل الطلب؟
+                  <Link href="/vendor/dashboard" className="hover:text-ink">
+                    لوحة البائع
                   </Link>
                 </li>
                 <li>
                   <Link href="/admin" className="hover:text-ink">
-                    لوحة الإدارة (تجريبية)
+                    لوحة الإدارة
                   </Link>
                 </li>
               </ul>
@@ -64,9 +69,17 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-sand-200/80 pt-6 text-xs text-ink-soft sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-sand-200/80 pt-6 text-xs text-ink-soft sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} Rawnis30 — مشروع في مرحلة التأسيس.</p>
-          <p>مبني بمقاربة Mobile-First · العربية (RTL)</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/privacy" className="hover:text-ink hover:underline">
+              سياسة الخصوصية (مسودة)
+            </Link>
+            <Link href="/terms" className="hover:text-ink hover:underline">
+              شروط الاستخدام (مسودة)
+            </Link>
+            <span>Mobile-First · العربية (RTL)</span>
+          </div>
         </div>
       </div>
     </footer>
