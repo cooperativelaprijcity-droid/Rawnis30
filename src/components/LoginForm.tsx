@@ -67,9 +67,12 @@ export function LoginForm() {
           ? "تم تسجيل الدخول بنجاح."
           : "تم إنشاء حسابك بنجاح وتسجيل الدخول."
       );
+      window.dispatchEvent(new Event("rawnis30:auth-changed"));
       router.refresh();
       if (role === "ADMIN" || role === "SUPER_ADMIN") {
         router.push("/admin");
+      } else if (role === "VENDOR") {
+        router.push("/vendor/dashboard");
       } else {
         router.push("/vendor");
       }

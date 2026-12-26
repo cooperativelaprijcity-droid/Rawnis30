@@ -8,15 +8,19 @@ import {
   Check,
   CheckCircle2,
   ClipboardCheck,
+  ClipboardList,
   Copy,
   History,
   MapPin,
+  Package,
   RotateCcw,
   Search,
   ShieldAlert,
   Store,
   Users,
 } from "lucide-react";
+import { AdminOrdersPanel } from "@/components/AdminOrdersPanel";
+import { AdminProductsPanel } from "@/components/AdminProductsPanel";
 import { SAMPLE_CATEGORIES } from "@/modules/catalog/sample-data";
 import {
   FIELD_VERIFICATION_CHECKLIST,
@@ -40,7 +44,7 @@ import {
   type VendorApplicationStatus,
 } from "@/modules/vendor-onboarding/types";
 
-type AdminTab = "applications" | "checklist" | "audit";
+type AdminTab = "applications" | "products" | "orders" | "checklist" | "audit";
 type StatusFilter = "ALL" | VendorApplicationStatus;
 
 function formatDateShort(iso: string): string {
@@ -647,6 +651,16 @@ export function AdminDashboard() {
               icon: Store,
             },
             {
+              id: "products" as const,
+              label: "مراجعة المنتجات",
+              icon: Package,
+            },
+            {
+              id: "orders" as const,
+              label: "الطلبات (COD)",
+              icon: ClipboardList,
+            },
+            {
               id: "checklist" as const,
               label: "قائمة التحقق الميدانية",
               icon: ClipboardCheck,
@@ -1128,17 +1142,45 @@ export function AdminDashboard() {
         </section>
       )}
 
+      {/* تبويب مراجعة المنتجات */}
+      {activeTab === "products" && (
+        <AdminProductsPanel
+          dataSource={dataSource}
+          onAuditChanged={() => void refreshLiveAudit(applications)}
+        />
+      )}
+
+      {/* تبويب الطلبات (COD) */}
+      {activeTab === "orders" && (
+        <AdminOrdersPanel
+          dataSource={dataSource}
+          onAuditChanged={() => void refreshLiveAudit(applications)}
+        />
+      )}
+
       {/* تبويب سجل العمليات */}
       {activeTab === "audit" && (
         <section className="rounded-3xl border border-sand-200 bg-white p-5 shadow-soft sm:p-8">
           <div className="mb-5 space-y-1 border-b border-sand-200 pb-4">
             <h2 className="text-xl font-bold text-ink">
-              سجل العمليات الإدارية (<span dir="ltr">AuditLog</span> تجريبي)
+              سجل العمليات الإدارية (<span dir="ltr">AuditLog</span>
+              {dataSource === "api" ? " الحي" : " تجريبي"})
             </h2>
             <p className="text-sm text-ink-muted">
-              يسجّل كل تغيير على حالة طلب انضمام أو ملاحظات المراجعة. في المرحلة
-              القادمة سيُحفظ في جدول <span dir="ltr">AuditLog</span> داخل{" "}
-              <span dir="ltr">PostgreSQL</span>.
+              {dataSource === "api" ? (
+                <>
+                  يعرض أحدث 20 عملية مسجلة فعلياً داخل جدول{" "}
+                  <span dir="ltr">AuditLog</span> في{" "}
+                  <span dir="ltr">PostgreSQL</span>.
+                </>
+              ) : (
+                <>
+                  يسجّل كل تغيير محلي في وضع العرض التجريبي. عند ربط{" "}
+                  <span dir="ltr">PostgreSQL</span> وتسجيل الدخول بحساب{" "}
+                  <span dir="ltr">ADMIN</span> تُقرأ البيانات من جدول{" "}
+                  <span dir="ltr">AuditLog</span> الحي.
+                </>
+              )}
             </p>
           </div>
 

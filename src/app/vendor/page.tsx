@@ -84,23 +84,27 @@ export default function VendorPage() {
 
       <div className="mt-8 rounded-2xl border border-sand-200 bg-sand-100/70 p-6">
         <h2 className="text-lg font-bold text-ink">
-          الخطوة التقنية التالية بعد ربط قاعدة البيانات
+          هل لديك متجر مسجّل أو معتمد بالفعل؟
         </h2>
-        <ul className="mt-3 space-y-2 text-sm text-ink-muted">
-          <li>
-            • استبدال الحفظ المحلي (<span dir="ltr">localStorage</span>) بجداول{" "}
-            <span dir="ltr">User / Store / AuditLog</span> في{" "}
-            <span dir="ltr">PostgreSQL + Prisma</span>.
-          </li>
-          <li>
-            • تفعيل المصادقة ونظام الصلاحيات (<span dir="ltr">RBAC</span>) قبل
-            استقبال أي بيانات حقيقية أو نشر لوحة الإدارة.
-          </li>
-          <li>
-            • إضافة إدارة المنتجات والمخزون وطلبات <span dir="ltr">COD</span>{" "}
-            من الهاتف لكل بائع معتمد.
-          </li>
-        </ul>
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+          يمكنك متابعة حالة طلب الانضمام أو إدارة منتجاتك ومخزونك وطلبات{" "}
+          <span dir="ltr">COD</span> من الهاتف عبر لوحة البائع الجديدة.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link
+            href="/vendor/dashboard"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-sand-50 transition-colors hover:bg-clay"
+          >
+            <span>فتح لوحة البائع</span>
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-sand-300 bg-white px-5 text-sm font-semibold text-ink transition-colors hover:border-clay hover:text-clay"
+          >
+            <span>تسجيل الدخول</span>
+          </Link>
+        </div>
       </div>
     </div>
   );

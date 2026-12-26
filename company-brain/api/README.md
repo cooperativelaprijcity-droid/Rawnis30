@@ -19,6 +19,7 @@
 | | `GET /api/stores/:slug` | صفحة متجر أو تعاونية ومنتجاتها | عام | منفّذ (مع Fallback للعرض) |
 | | `GET /api/categories` | قائمة التصنيفات | عام | منفّذ (مع Fallback للعرض) |
 | **لوحة البائع** | `POST /api/vendor/apply` | طلب فتح متجر/تعاونية (مع `AuditLog` وتحقق `Zod`) | مسجّل | منفّذ |
+| | `GET /api/vendor/stores` | متاجر وطلبات انضمام المستخدم المسجّل (أو الكل للإدارة) | مسجّل | منفّذ |
 | | `GET /api/vendor/products` | منتجات البائع نفسه فقط | `Vendor` / `Admin` | منفّذ |
 | | `POST /api/vendor/products` | إضافة منتج جديد (`PENDING_REVIEW`) | `Vendor` (معتمد) / `Admin` | منفّذ |
 | | `PATCH /api/vendor/products/:id` | تعديل السعر أو المخزون أو الوصف | `Vendor` (مالك المنتج) / `Admin` | منفّذ |
@@ -29,6 +30,9 @@
 | **الإدارة** | `GET /api/admin/stores?status=PENDING` | المتاجر بانتظار المراجعة | `Admin` / `Super Admin` | منفّذ |
 | | `PATCH /api/admin/stores/:id` | تحديث حالة المتجر أو قائمة التحقق أو الملاحظات | `Admin` / `Super Admin` | منفّذ |
 | | `PATCH /api/admin/stores/:id/approve` | اعتماد أو رفض متجر (مع إلزامية قائمة التحقق قبل `APPROVED`) | `Admin` / `Super Admin` | منفّذ |
+| | `GET /api/admin/products` | قائمة المنتجات للمراجعة والتصفية حسب الحالة | `Admin` / `Super Admin` | منفّذ |
+| | `PATCH /api/admin/products/:id` | نشر أو إعادة مراجعة أو أرشفة أو إبراز منتج (مع `revalidatePath`) | `Admin` / `Super Admin` | منفّذ |
+| | `GET /api/admin/orders` | قائمة جميع الطلبات مع تمييز الطلبات متعددة المتاجر | `Admin` / `Super Admin` | منفّذ |
 | | `GET /api/admin/overview` | ملخص الإحصائيات والطلبات وآخر 20 عملية `AuditLog` | `Admin` / `Super Admin` | منفّذ |
 
 > **سلوك الوضع التجريبي (`DATABASE_URL` غير مضبوط):** نقاط القراءة العامة تعود تلقائياً لبيانات العرض (`sample-data.ts`)، بينما تعيد نقاط الكتابة والمصادقة والإدارة رمز `503` واضحاً (`DATABASE_NOT_CONFIGURED` أو `AUTH_SECRET_NOT_CONFIGURED`).

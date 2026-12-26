@@ -299,3 +299,15 @@ export const updateVendorOrderStatusSchema = z.object({
   ]),
   note: z.string().trim().max(500).optional(),
 });
+
+export const adminProductUpdateSchema = z
+  .object({
+    status: z.enum(PRODUCT_STATUS_VALUES).optional(),
+    featured: z.boolean().optional(),
+    note: z.string().trim().max(500).optional(),
+  })
+  .refine(
+    (data) => data.status !== undefined || data.featured !== undefined,
+    { message: "يجب تحديد الحالة الجديدة أو خيار الإبراز (featured) للتحديث." }
+  );
+
