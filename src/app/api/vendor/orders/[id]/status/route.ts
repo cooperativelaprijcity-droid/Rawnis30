@@ -16,7 +16,7 @@ import { canTransitionOrderStatus } from "@/modules/orders/status-transitions";
 
 export async function PATCH(
   request: Request,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireRole(request, ["VENDOR", "ADMIN", "SUPER_ADMIN"]);
   if (!auth.ok) return auth.response;
@@ -32,13 +32,14 @@ export async function PATCH(
     return jsonValidationError(parsed.error);
   }
 
+  const { id } = await context.params;
   const { status: nextStatus, note } = parsed.data;
   const isAdmin = isAdminRole(auth.session.role);
   const prisma = getPrismaClient();
 
   try {
     const order = await prisma.order.findUnique({
-      where: { id: context.params.id },
+      where: { id },
       select: {
         id: true,
         orderNumber: true,

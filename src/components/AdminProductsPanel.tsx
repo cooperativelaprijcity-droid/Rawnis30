@@ -87,7 +87,13 @@ export function AdminProductsPanel({
   }, [dataSource, statusFilter]);
 
   useEffect(() => {
-    void loadProducts();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void loadProducts();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadProducts]);
 
   const handleUpdateProduct = async (

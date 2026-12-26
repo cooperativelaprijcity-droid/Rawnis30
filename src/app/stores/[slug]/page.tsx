@@ -14,9 +14,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const store = await getStoreBySlug(params.slug);
+  const { slug } = await params;
+  const store = await getStoreBySlug(slug);
   if (!store) return { title: "المتجر غير موجود" };
   return {
     title: store.name,
@@ -27,9 +28,10 @@ export async function generateMetadata({
 export default async function StoreProfilePage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const store = await getStoreBySlug(params.slug);
+  const { slug } = await params;
+  const store = await getStoreBySlug(slug);
   if (!store) notFound();
 
   const storeProducts = await getProductsByStore(store.slug);
