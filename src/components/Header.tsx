@@ -13,6 +13,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useCart } from "@/modules/cart/cart-context";
+import { useLocale } from "@/modules/i18n/locale-context";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 interface CurrentUser {
   id: string;
@@ -23,6 +25,7 @@ interface CurrentUser {
 export function Header() {
   const router = useRouter();
   const { totalCount } = useCart();
+  const { t } = useLocale();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -78,12 +81,12 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-sand-200/80 bg-sand-50/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         {/* الشعار */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-ink transition-opacity hover:opacity-80"
-          aria-label="Rawnis30 الرئيسية"
+          className="flex shrink-0 items-center gap-2.5 text-ink transition-opacity hover:opacity-80"
+          aria-label={t.brand.homeAriaLabel}
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-clay text-sand-50">
             <svg
@@ -103,8 +106,8 @@ export function Header() {
             <span className="text-lg font-bold tracking-tight" dir="ltr">
               Rawnis30
             </span>
-            <span className="text-[11px] font-medium text-ink-soft">
-              تعاونيات وصناعة تقليدية
+            <span className="hidden text-[11px] font-medium text-ink-soft sm:inline">
+              {t.brand.tagline}
             </span>
           </span>
         </Link>
@@ -112,25 +115,27 @@ export function Header() {
         {/* روابط سطح المكتب */}
         <nav className="hidden items-center gap-7 text-sm font-medium text-ink-muted md:flex">
           <Link href="/#catalog" className="transition-colors hover:text-ink">
-            المنتجات
+            {t.header.products}
           </Link>
           <Link href="/#cooperatives" className="transition-colors hover:text-ink">
-            التعاونيات والحرفيون
+            {t.header.cooperatives}
           </Link>
           <Link href="/#how-it-works" className="transition-colors hover:text-ink">
-            كيف يعمل الطلب؟
+            {t.header.howItWorks}
           </Link>
         </nav>
 
         {/* أزرار سريعة */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <LanguageSwitcher />
+
           {!user && (
             <Link
               href="/vendor"
               className="hidden min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-4 text-sm font-medium text-ink transition-colors hover:border-sand-300 hover:bg-sand-100 md:inline-flex"
             >
               <Store className="h-4 w-4 text-clay" />
-              <span>انضم كبائع</span>
+              <span>{t.header.joinAsVendor}</span>
             </Link>
           )}
 
@@ -140,7 +145,7 @@ export function Header() {
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-clay/30 bg-white px-3 text-xs font-semibold text-clay transition-colors hover:bg-clay hover:text-white sm:px-3.5 sm:text-sm"
             >
               <ShieldCheck className="h-4 w-4" />
-              <span className="hidden sm:inline">الإدارة</span>
+              <span className="hidden sm:inline">{t.header.admin}</span>
             </Link>
           )}
 
@@ -151,7 +156,7 @@ export function Header() {
             >
               <LayoutDashboard className="h-4 w-4 text-clay" />
               <span className="hidden sm:inline">
-                {isVendor ? "لوحة البائع" : "طلبي كبائع"}
+                {isVendor ? t.header.vendorDashboard : t.header.myVendorApplication}
               </span>
             </Link>
           )}
@@ -159,8 +164,8 @@ export function Header() {
           {user && (
             <Link
               href="/orders"
-              aria-label="طلباتي"
-              title="طلباتي"
+              aria-label={t.header.myOrders}
+              title={t.header.myOrders}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-sand-200 bg-white text-ink transition-colors hover:border-clay hover:text-clay"
             >
               <ClipboardList className="h-4 w-4" />
@@ -172,8 +177,8 @@ export function Header() {
               type="button"
               onClick={handleLogout}
               disabled={loggingOut}
-              aria-label={`تسجيل الخروج (${user.name})`}
-              title={`خروج (${user.name})`}
+              aria-label={t.header.logoutAria(user.name)}
+              title={t.header.logoutTitle(user.name)}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-sand-200 bg-white text-ink transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-60"
             >
               <LogOut className="h-4 w-4" />
@@ -181,7 +186,7 @@ export function Header() {
           ) : (
             <Link
               href="/login"
-              aria-label="تسجيل الدخول"
+              aria-label={t.header.login}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-sand-200 bg-white text-ink transition-colors hover:border-sand-300 hover:bg-sand-100"
             >
               <UserRound className="h-4 w-4" />
@@ -191,18 +196,10 @@ export function Header() {
           <Link
             href="/cart"
             className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-ink px-3.5 text-sm font-medium text-sand-50 transition-colors hover:bg-clay sm:px-4"
-            aria-label={
-              totalCount === 0
-                ? "سلة المشتريات (فارغة)"
-                : totalCount === 1
-                  ? "سلة المشتريات (منتج واحد)"
-                  : totalCount === 2
-                    ? "سلة المشتريات (منتجان)"
-                    : `سلة المشتريات (${totalCount} منتجات)`
-            }
+            aria-label={t.header.cartAria(totalCount)}
           >
             <ShoppingBag className="h-4 w-4" />
-            <span className="hidden sm:inline">السلة</span>
+            <span className="hidden sm:inline">{t.header.cart}</span>
             {totalCount > 0 && (
               <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-clay px-1.5 text-[11px] font-bold text-white">
                 {totalCount}

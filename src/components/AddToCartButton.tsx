@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { useCart, type CartItem } from "@/modules/cart/cart-context";
+import { useLocale } from "@/modules/i18n/locale-context";
 
 interface AddToCartButtonProps {
   item: Omit<CartItem, "quantity">;
@@ -16,6 +17,7 @@ export function AddToCartButton({
   variant = "primary",
 }: AddToCartButtonProps) {
   const { addItem } = useCart();
+  const { t } = useLocale();
   const [added, setAdded] = useState(false);
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -31,7 +33,7 @@ export function AddToCartButton({
       <button
         type="button"
         onClick={handleClick}
-        aria-label={`أضف ${item.title} إلى السلة`}
+        aria-label={t.product.addAria(item.title)}
         className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-all ${
           added
             ? "bg-olive text-white"
@@ -41,12 +43,12 @@ export function AddToCartButton({
         {added ? (
           <>
             <Check className="h-3.5 w-3.5" />
-            <span>أُضيف</span>
+            <span>{t.product.addedCompact}</span>
           </>
         ) : (
           <>
             <Plus className="h-3.5 w-3.5" />
-            <span>أضف</span>
+            <span>{t.product.addCompact}</span>
           </>
         )}
       </button>
@@ -66,12 +68,12 @@ export function AddToCartButton({
       {added ? (
         <>
           <Check className="h-4 w-4" />
-          <span>تمت الإضافة إلى السلة</span>
+          <span>{t.product.addedPrimary}</span>
         </>
       ) : (
         <>
           <Plus className="h-4 w-4" />
-          <span>أضف إلى السلة</span>
+          <span>{t.product.addPrimary}</span>
         </>
       )}
     </button>

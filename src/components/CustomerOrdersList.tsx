@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ClipboardList, MessageCircle, ShieldAlert } from "lucide-react";
 import { buildWhatsAppShareUrl, formatMad } from "@/lib/format";
-import { ORDER_STATUS_META } from "@/lib/status-labels";
+import { getOrderStatusLabel, ORDER_STATUS_META } from "@/lib/status-labels";
 import type { OrderStatusValue } from "@/modules/orders/status-transitions";
+import { useLocale } from "@/modules/i18n/locale-context";
 
 interface CustomerOrder {
   id: string;
@@ -27,9 +28,9 @@ interface CustomerOrder {
   }>;
 }
 
-function formatDateShort(iso: string): string {
+function formatDateShort(iso: string, intlLocale: string): string {
   try {
-    return new Intl.DateTimeFormat("ar-MA", {
+    return new Intl.DateTimeFormat(intlLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -42,6 +43,7 @@ function formatDateShort(iso: string): string {
 }
 
 export function CustomerOrdersList() {
+  const { locale, meta: localeMeta, t } = useLocale();
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [state, setState] = useState<
     "loading" | "ready" | "unauthenticated" | "db_unavailable" | "error"
@@ -86,7 +88,7 @@ export function CustomerOrdersList() {
   if (state === "loading") {
     return (
       <div className="rounded-2xl border border-sand-200 bg-white p-8 text-center text-sm text-ink-muted">
-        جاري تحميل طلباتك...
+        {t.orders.loading}
       </div>
     );
   }
@@ -97,11 +99,11 @@ export function CustomerOrdersList() {
         <div className="flex items-start gap-3">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
           <p>
-            سجل الطلبات يتطلب ربط قاعدة البيانات الحية (
-            <span dir="ltr">PostgreSQL</span>). حالياً يمكنك متابعة مسودات
-            الطلب عبر واتساب من صفحة{" "}
+            {t.orders.dbUnavailablePrefix}
+            <span dir="ltr">PostgreSQL</span>
+            {t.orders.dbUnavailableMiddle}{" "}
             <Link href="/cart" className="font-semibold underline">
-              السلة
+              {t.orders.cartLink}
             </Link>
             .
           </p>
@@ -114,15 +116,17 @@ export function CustomerOrdersList() {
     return (
       <div className="rounded-2xl border border-sand-200 bg-white p-8 text-center">
         <ClipboardList className="mx-auto h-10 w-10 text-clay" />
-        <h2 className="mt-4 text-xl font-bold text-ink">تسجيل الدخول مطلوب</h2>
+        <h2 className="mt-4 text-xl font-bold text-ink">
+          {t.orders.loginRequiredTitle}
+        </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-          سجّل دخولك لمتابعة حالة طلباتك المسجّلة بحسابك على Rawnis30.
+          {t.orders.loginRequiredBody}
         </p>
         <Link
           href="/login"
           className="mt-6 inline-flex min-h-[44px] items-center rounded-full bg-ink px-6 text-sm font-semibold text-sand-50 hover:bg-clay"
         >
-          تسجيل الدخول
+          {t.orders.loginButton}
         </Link>
       </div>
     );
@@ -131,7 +135,7 @@ export function CustomerOrdersList() {
   if (state === "error") {
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">
-        تعذر قراءة قائمة طلباتك حالياً. حاول مرة أخرى لاحقاً.
+        {t.orders.errorText}
       </div>
     );
   }
@@ -140,14 +144,12 @@ export function CustomerOrdersList() {
     return (
       <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-10 text-center">
         <ClipboardList className="mx-auto h-8 w-8 text-ink-soft" />
-        <p className="mt-3 text-sm font-medium text-ink">
-          لا توجد طلبات مسجلة بحسابك حتى الآن.
-        </p>
+        <p className="mt-3 text-sm font-medium text-ink">{t.orders.emptyText}</p>
         <Link
           href="/#catalog"
           className="mt-5 inline-flex min-h-[44px] items-center rounded-full bg-ink px-6 text-sm font-semibold text-sand-50 hover:bg-clay"
         >
-          تصفح المنتجات
+          {t.orders.browseProducts}
         </Link>
       </div>
     );
@@ -157,7 +159,13 @@ export function CustomerOrdersList() {
     <div className="space-y-4">
       {orders.map((order) => {
         const meta = ORDER_STATUS_META[order.status];
-        const shareText = `متابعة طلبي على Rawnis30 — رقم الطلب: ${order.orderNumber} (${meta.label}) — المجموع: ${formatMad(order.subtotalMad)}`;
+        const statusLabel = getOrderStatusLabel(order.status, locale);
+        const subtotalLabel = formatMad(order.subtotalMad, locale);
+        const shareText = t.orders.whatsappFollowText(
+          order.orderNumber,
+          statusLabel,
+          subtotalLabel
+        );
         return (
           <div
             key={order.id}
@@ -169,14 +177,14 @@ export function CustomerOrdersList() {
                   {order.orderNumber}
                 </p>
                 <p className="mt-0.5 text-xs text-ink-muted">
-                  {formatDateShort(order.createdAt)} · {order.shippingCity} (
-                  {order.shippingAddr})
+                  {formatDateShort(order.createdAt, localeMeta.intlLocale)} ·{" "}
+                  {order.shippingCity} ({order.shippingAddr})
                 </p>
               </div>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
               >
-                {meta.label}
+                {statusLabel}
               </span>
             </div>
 
@@ -191,7 +199,7 @@ export function CustomerOrdersList() {
                     {item.storeName}
                   </span>
                   <span className="font-semibold text-ink">
-                    {formatMad(item.lineTotalMad)}
+                    {formatMad(item.lineTotalMad, locale)}
                   </span>
                 </li>
               ))}
@@ -199,10 +207,8 @@ export function CustomerOrdersList() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-100 pt-3">
               <p className="text-xs text-ink-muted">
-                مجموع المنتجات (قبل تأكيد الشحن):{" "}
-                <strong className="text-ink">
-                  {formatMad(order.subtotalMad)}
-                </strong>
+                {t.orders.subtotalBeforeShipping}{" "}
+                <strong className="text-ink">{subtotalLabel}</strong>
               </p>
 
               <a
@@ -212,7 +218,7 @@ export function CustomerOrdersList() {
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-olive/40 bg-olive-light px-3.5 text-xs font-semibold text-olive hover:bg-olive hover:text-white"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
-                <span>متابعة عبر واتساب</span>
+                <span>{t.orders.followWhatsApp}</span>
               </a>
             </div>
           </div>

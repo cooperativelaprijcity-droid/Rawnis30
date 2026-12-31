@@ -1,8 +1,11 @@
-export function formatMad(amount: number): string {
+import { LOCALE_META, type Locale } from "@/modules/i18n/config";
+
+export function formatMad(amount: number, locale: Locale = "ar"): string {
+  const meta = LOCALE_META[locale];
   return `${new Intl.NumberFormat("fr-MA", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(amount)} د.م.`;
+  }).format(amount)} ${meta.currencyLabel}`;
 }
 
 export function buildWhatsAppShareUrl(message: string): string {
