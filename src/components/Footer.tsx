@@ -1,6 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { useLocale } from "@/modules/i18n/locale-context";
 
 export function Footer() {
+  const { t } = useLocale();
+
   return (
     <footer className="border-t border-sand-200 bg-sand-100/70">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -10,58 +15,56 @@ export function Footer() {
               Rawnis30
             </p>
             <p className="text-sm leading-relaxed text-ink-muted">
-              منصة رقمية مغربية مستقلة لربط التعاونيات والحرفيين والمنتجين المحليين
-              بالعملاء داخل المغرب وخارجه.
+              {t.footer.description}
             </p>
             <p className="inline-block rounded-lg border border-sand-200 bg-sand-50 px-3 py-1.5 text-xs text-ink-soft">
-              نسخة أولية (المرحلة 1): المنتجات والأسعار المعروضة هي نماذج تجريبية
-              للعرض فقط.
+              {t.footer.mvpBadge}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-8 text-sm sm:gap-12">
             <div className="space-y-3">
-              <h3 className="font-semibold text-ink">تصفح</h3>
+              <h3 className="font-semibold text-ink">{t.footer.browseTitle}</h3>
               <ul className="space-y-2 text-ink-muted">
                 <li>
                   <Link href="/#catalog" className="hover:text-ink">
-                    المنتجات
+                    {t.footer.products}
                   </Link>
                 </li>
                 <li>
                   <Link href="/#cooperatives" className="hover:text-ink">
-                    التعاونيات
+                    {t.footer.cooperatives}
                   </Link>
                 </li>
                 <li>
                   <Link href="/cart" className="hover:text-ink">
-                    سلة المشتريات
+                    {t.footer.cart}
                   </Link>
                 </li>
                 <li>
                   <Link href="/orders" className="hover:text-ink">
-                    متابعة طلباتي
+                    {t.footer.trackOrders}
                   </Link>
                 </li>
               </ul>
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-semibold text-ink">للبائعين</h3>
+              <h3 className="font-semibold text-ink">{t.footer.vendorsTitle}</h3>
               <ul className="space-y-2 text-ink-muted">
                 <li>
                   <Link href="/vendor" className="hover:text-ink">
-                    تسجيل تعاونية أو حرفي
+                    {t.footer.registerVendor}
                   </Link>
                 </li>
                 <li>
                   <Link href="/vendor/dashboard" className="hover:text-ink">
-                    لوحة البائع
+                    {t.footer.vendorDashboard}
                   </Link>
                 </li>
                 <li>
                   <Link href="/admin" className="hover:text-ink">
-                    لوحة الإدارة
+                    {t.footer.adminDashboard}
                   </Link>
                 </li>
               </ul>
@@ -70,15 +73,15 @@ export function Footer() {
         </div>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-sand-200/80 pt-6 text-xs text-ink-soft sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Rawnis30 — مشروع في مرحلة التأسيس.</p>
+          <p>{t.footer.copyright(new Date().getFullYear())}</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/privacy" className="hover:text-ink hover:underline">
-              سياسة الخصوصية (مسودة)
+              {t.footer.privacyDraft}
             </Link>
             <Link href="/terms" className="hover:text-ink hover:underline">
-              شروط الاستخدام (مسودة)
+              {t.footer.termsDraft}
             </Link>
-            <span>Mobile-First · العربية (RTL)</span>
+            <span>{t.footer.dirBadge}</span>
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { CartProvider } from "@/modules/cart/cart-context";
+import { LocaleProvider } from "@/modules/i18n/locale-context";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { MobileNav } from "@/components/MobileNav";
@@ -36,12 +37,14 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={ibmArabic.variable}>
       <body className="flex min-h-screen flex-col font-sans">
-        <CartProvider>
-          <Header />
-          <main className="flex-1 pb-20 md:pb-0">{children}</main>
-          <Footer />
-          <MobileNav />
-        </CartProvider>
+        <LocaleProvider>
+          <CartProvider>
+            <Header />
+            <main className="flex-1 pb-20 md:pb-0">{children}</main>
+            <Footer />
+            <MobileNav />
+          </CartProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

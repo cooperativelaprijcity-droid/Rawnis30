@@ -4,29 +4,31 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, ShoppingBag, Store, Users } from "lucide-react";
 import { useCart } from "@/modules/cart/cart-context";
+import { useLocale } from "@/modules/i18n/locale-context";
 
 export function MobileNav() {
   const pathname = usePathname();
   const { totalCount } = useCart();
+  const { t } = useLocale();
 
   const items = [
-    { href: "/", label: "الرئيسية", icon: Home, active: pathname === "/" },
+    { href: "/", label: t.mobileNav.home, icon: Home, active: pathname === "/" },
     {
       href: "/#cooperatives",
-      label: "التعاونيات",
+      label: t.mobileNav.cooperatives,
       icon: Users,
       active: pathname.startsWith("/stores"),
     },
     {
       href: "/cart",
-      label: "السلة",
+      label: t.mobileNav.cart,
       icon: ShoppingBag,
       active: pathname === "/cart",
       badge: totalCount,
     },
     {
       href: "/vendor",
-      label: "للبائعين",
+      label: t.mobileNav.forVendors,
       icon: Store,
       active: pathname === "/vendor",
     },
@@ -34,7 +36,7 @@ export function MobileNav() {
 
   return (
     <nav
-      aria-label="التنقل السفلي للهاتف"
+      aria-label={t.mobileNav.ariaLabel}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-sand-200 bg-sand-50/95 backdrop-blur-md md:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-4 px-2 py-1.5">

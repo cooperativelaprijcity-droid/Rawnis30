@@ -2,8 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Search, Store as StoreIcon, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Search, Store as StoreIcon, X } from "lucide-react";
 import type { Category, Product, Store } from "@/modules/catalog/types";
+import { useLocale } from "@/modules/i18n/locale-context";
+import {
+  localizeCategory,
+  localizeProduct,
+  localizeStore,
+} from "@/modules/i18n/sample-catalog-fr";
 import { ProductCard } from "./ProductCard";
 
 interface CatalogBrowserProps {
@@ -17,8 +23,10 @@ export function CatalogBrowser({
   products,
   stores,
 }: CatalogBrowserProps) {
+  const { locale, dir, t } = useLocale();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const ForwardArrow = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   const storeMap = useMemo(() => {
     const map = new Map<string, Store>();
@@ -34,7 +42,22 @@ export function CatalogBrowser({
       if (!matchesCategory) return false;
       if (!q) return true;
       const store = storeMap.get(p.storeSlug);
-      const haystack = `${p.title} ${p.shortSubtitle} ${p.originNote} ${store?.name ?? ""} ${store?.city ?? ""}`.toLowerCase();
+      const frProduct = localizeProduct(p, "fr");
+      const frStore = store ? localizeStore(store, "fr") : undefined;
+      const haystack = [
+        p.title,
+        p.shortSubtitle,
+        p.originNote,
+        store?.name ?? "",
+        store?.city ?? "",
+        frProduct.title,
+        frProduct.shortSubtitle,
+        frProduct.originNote,
+        frStore?.name ?? "",
+        frStore?.city ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
       return haystack.includes(q);
     });
   }, [products, selectedCategory, searchQuery, storeMap]);
@@ -44,12 +67,9 @@ export function CatalogBrowser({
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            نماذج من السوق
+            {t.catalog.title}
           </h2>
-          <p className="mt-1.5 text-sm text-ink-muted">
-            تصفح المنتجات حسب الفئة أو ابحث بالاسم والمدينة — عرض تجريبي قبل ربط
-            التعاونيات الفعلية.
-          </p>
+          <p className="mt-1.5 text-sm text-ink-muted">{t.catalog.subtitle}</p>
         </div>
 
         {/* حقل البحث */}
@@ -59,15 +79,15 @@ export function CatalogBrowser({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="ابحث: أركان، فاس، عسل..."
-            aria-label="ابحث في المنتجات"
+            placeholder={t.catalog.searchPlaceholder}
+            aria-label={t.catalog.searchAria}
             className="min-h-[44px] w-full rounded-full border border-sand-200 bg-white pe-10 ps-10 text-sm text-ink placeholder:text-ink-soft focus:border-clay focus:outline-none focus:ring-2 focus:ring-clay/15"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              aria-label="مسح البحث"
+              aria-label={t.catalog.clearSearchAria}
               className="absolute end-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-soft hover:bg-sand-100 hover:text-ink"
             >
               <X className="h-3.5 w-3.5" />
@@ -79,7 +99,7 @@ export function CatalogBrowser({
       {/* شريط التصنيفات المتجاوب */}
       <div
         role="tablist"
-        aria-label="تصنيفات المنتجات"
+        aria-label={t.catalog.categoriesAria}
         className="no-scrollbar mt-6 flex gap-2 overflow-x-auto pb-2"
       >
         <button
@@ -93,7 +113,7 @@ export function CatalogBrowser({
               : "border border-sand-200 bg-white text-ink-muted hover:border-sand-300 hover:text-ink"
           }`}
         >
-          الكل ({products.length})
+          {t.catalog.all(products.length)}
         </button>
 
         {categories.map((cat) => {
@@ -111,7 +131,7 @@ export function CatalogBrowser({
                   : "border border-sand-200 bg-white text-ink-muted hover:border-sand-300 hover:text-ink"
               }`}
             >
-              {cat.nameAr}
+              {localizeCategory(cat, locale)}
             </button>
           );
         })}
@@ -120,9 +140,7 @@ export function CatalogBrowser({
       {/* شبكة المنتجات */}
       {filteredProducts.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-sand-300 bg-sand-100/50 px-6 py-12 text-center">
-          <p className="text-base font-medium text-ink">
-            لا توجد نتائج مطابقة لبحثك حالياً.
-          </p>
+          <p className="text-base font-medium text-ink">{t.catalog.noResults}</p>
           <button
             type="button"
             onClick={() => {
@@ -131,7 +149,7 @@ export function CatalogBrowser({
             }}
             className="mt-4 inline-flex min-h-[40px] items-center rounded-full bg-ink px-5 text-sm font-medium text-sand-50 hover:bg-clay"
           >
-            إظهار جميع المنتجات
+            {t.catalog.showAll}
           </button>
         </div>
       ) : (
@@ -154,18 +172,15 @@ export function CatalogBrowser({
             </div>
 
             <div className="my-6 space-y-2">
-              <h3 className="text-lg font-bold text-ink">
-                أضف منتج تعاونيتك أو ورشتك
-              </h3>
+              <h3 className="text-lg font-bold text-ink">{t.catalog.ctaTitle}</h3>
               <p className="text-sm leading-relaxed text-ink-muted">
-                نبحث عن أول 5 إلى 10 تعاونيات وحرفيين لاختبار النسخة الأولى
-                مجـاناً (دون اشتراك شهري).
+                {t.catalog.ctaBody}
               </p>
             </div>
 
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-clay">
-              <span>تعرّف على طريقة الانضمام</span>
-              <ArrowLeft className="h-4 w-4" />
+              <span>{t.catalog.ctaLink}</span>
+              <ForwardArrow className="h-4 w-4" />
             </span>
           </Link>
         </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   MessageCircle,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { buildWhatsAppShareUrl, formatMad } from "@/lib/format";
 import { useCart } from "@/modules/cart/cart-context";
+import { useLocale } from "@/modules/i18n/locale-context";
 
 interface CreatedOrderSummary {
   id: string;
@@ -25,6 +27,10 @@ interface CreatedOrderSummary {
 
 export default function CartPage() {
   const { items, totalMad, updateQuantity, removeItem, clearCart } = useCart();
+  const { locale, dir, t } = useLocale();
+  const BackArrow = dir === "rtl" ? ArrowRight : ArrowLeft;
+  const ltrAlignClass = locale === "ar" ? "text-right" : "text-left";
+
   const [customerName, setCustomerName] = useState("");
   const [customerCity, setCustomerCity] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -39,19 +45,19 @@ export default function CartPage() {
   const orderLines = items
     .map(
       (item) =>
-        `• ${item.title} (${item.quantity} × ${formatMad(item.priceMad)}) = ${formatMad(item.priceMad * item.quantity)}`
+        `• ${item.title} (${item.quantity} × ${formatMad(item.priceMad, locale)}) = ${formatMad(item.priceMad * item.quantity, locale)}`
     )
     .join("\n");
 
   const summaryMessage = [
-    "طلب جديد عبر Rawnis30 (الدفع عند الاستلام COD):",
+    t.cart.whatsappNewOrderHeader,
     orderLines,
-    `المجموع التقديري للمنتجات: ${formatMad(totalMad)} (لا يشمل التوصيل)`,
-    customerName ? `الاسم: ${customerName}` : "",
-    customerCity ? `المدينة: ${customerCity}` : "",
-    shippingAddr ? `العنوان: ${shippingAddr}` : "",
-    customerPhone ? `الهاتف: ${customerPhone}` : "",
-    customerNotes ? `ملاحظات: ${customerNotes}` : "",
+    t.cart.whatsappSubtotal(formatMad(totalMad, locale)),
+    customerName ? t.cart.whatsappName(customerName) : "",
+    customerCity ? t.cart.whatsappCity(customerCity) : "",
+    shippingAddr ? t.cart.whatsappAddress(shippingAddr) : "",
+    customerPhone ? t.cart.whatsappPhone(customerPhone) : "",
+    customerNotes ? t.cart.whatsappNotes(customerNotes) : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -98,11 +104,11 @@ export default function CartPage() {
       if (response.ok && body.data?.order) {
         const order = body.data.order;
         const whatsappText = [
-          `تم تسجيل طلبي على Rawnis30 (COD) — رقم الطلب: ${order.orderNumber}`,
+          t.cart.whatsappRegisteredHeader(order.orderNumber),
           orderLines,
-          `مجموع المنتجات المؤكد: ${formatMad(order.subtotalMad)} (قبل التوصيل)`,
-          `المدينة: ${order.shippingCity}`,
-          `الهاتف: ${customerPhone}`,
+          t.cart.whatsappConfirmedSubtotal(formatMad(order.subtotalMad, locale)),
+          t.cart.whatsappCity(order.shippingCity),
+          t.cart.whatsappPhone(customerPhone),
         ].join("\n");
 
         setConfirmedOrder({
@@ -117,9 +123,7 @@ export default function CartPage() {
       }
 
       if (response.status === 503) {
-        setDemoNotice(
-          "قاعدة البيانات PostgreSQL غير مربوطة بعد (وضع العرض التجريبي). يمكنك حالياً إرسال مسودة الطلب عبر واتساب أدناه."
-        );
+        setDemoNotice(t.cart.dbUnavailableNotice);
         return;
       }
 
@@ -127,14 +131,10 @@ export default function CartPage() {
         ? Object.values(body.error.details).flat()[0]
         : undefined;
       setErrorMessage(
-        firstDetail ??
-          body.error?.message ??
-          "تعذر تسجيل الطلب. المرجو التحقق من البيانات والمحاولة مجدداً."
+        firstDetail ?? body.error?.message ?? t.cart.genericError
       );
     } catch {
-      setDemoNotice(
-        "تعذر الاتصال بالخادم حالياً. يمكنك استخدام زر مسودة الطلب عبر واتساب."
-      );
+      setDemoNotice(t.cart.networkErrorNotice);
     } finally {
       setSubmitting(false);
     }
@@ -148,17 +148,18 @@ export default function CartPage() {
             <CheckCircle2 className="h-7 w-7" />
           </div>
           <h1 className="mt-4 text-2xl font-bold text-ink">
-            تم تسجيل طلبك بنجاح
+            {t.cart.confirmedTitle}
           </h1>
           <p className="mt-2 text-sm text-ink-muted">
-            الدفع عند الاستلام (<span dir="ltr">COD</span>) — سيتواصل معك فريق
-            Rawnis30 لتأكيد التوصيل ومصاريف الشحن إلى{" "}
+            {t.cart.confirmedSubtitlePrefix}
+            <span dir="ltr">COD</span>
+            {t.cart.confirmedSubtitleMiddle}{" "}
             <strong className="text-ink">{confirmedOrder.shippingCity}</strong>.
           </p>
 
           <div className="mt-5 rounded-2xl border border-sand-200 bg-sand-50 p-4 text-sm">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-ink-muted">رقم الطلب</span>
+              <span className="text-ink-muted">{t.cart.orderNumberLabel}</span>
               <span
                 dir="ltr"
                 className="rounded-lg border border-sand-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-ink"
@@ -167,9 +168,9 @@ export default function CartPage() {
               </span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-ink-muted">مجموع المنتجات</span>
+              <span className="text-ink-muted">{t.cart.subtotalLabel}</span>
               <span className="font-bold text-ink">
-                {formatMad(confirmedOrder.subtotalMad)}
+                {formatMad(confirmedOrder.subtotalMad, locale)}
               </span>
             </div>
           </div>
@@ -182,13 +183,13 @@ export default function CartPage() {
               className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-olive px-6 text-sm font-semibold text-white hover:bg-ink"
             >
               <MessageCircle className="h-4 w-4" />
-              <span>مشاركة رقم الطلب عبر واتساب</span>
+              <span>{t.cart.shareOrderNumberWhatsApp}</span>
             </a>
             <Link
               href="/#catalog"
               className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-sand-300 bg-white px-6 text-sm font-semibold text-ink hover:bg-sand-100"
             >
-              <span>العودة إلى المنتجات</span>
+              <span>{t.cart.backToProducts}</span>
             </Link>
           </div>
         </div>
@@ -202,16 +203,16 @@ export default function CartPage() {
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sand-100 text-ink-soft">
           <ShoppingBag className="h-7 w-7" />
         </div>
-        <h1 className="mt-5 text-2xl font-bold text-ink">سلة المشتريات فارغة</h1>
-        <p className="mt-2 text-sm text-ink-muted">
-          اختر أحد منتجات التعاونيات والصناعة التقليدية لتجربة مسار الطلب.
-        </p>
+        <h1 className="mt-5 text-2xl font-bold text-ink">
+          {t.cart.emptyTitle}
+        </h1>
+        <p className="mt-2 text-sm text-ink-muted">{t.cart.emptySubtitle}</p>
         <Link
           href="/#catalog"
           className="mt-6 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-sand-50 hover:bg-clay"
         >
-          <ArrowRight className="h-4 w-4" />
-          <span>العودة إلى المنتجات</span>
+          <BackArrow className="h-4 w-4" />
+          <span>{t.cart.backToProducts}</span>
         </Link>
       </div>
     );
@@ -220,20 +221,22 @@ export default function CartPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">سلة المشتريات</h1>
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl">
+          {t.cart.title}
+        </h1>
         <button
           type="button"
           onClick={clearCart}
           className="text-xs font-medium text-ink-soft underline-offset-4 hover:text-clay hover:underline"
         >
-          تفريغ السلة
+          {t.cart.clearCart}
         </button>
       </div>
 
       <p className="mt-2 text-xs text-ink-soft">
-        يتم التحقق من الأسعار والمخزون في الخادم (<span dir="ltr">POST /api/orders</span>)
-        عند ربط قاعدة البيانات. في وضع العرض التجريبي يمكنك أيضاً تجهيز مسودة
-        الطلب عبر واتساب.
+        {t.cart.serverCheckPrefix}
+        <span dir="ltr">POST /api/orders</span>
+        {t.cart.serverCheckSuffix}
       </p>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -271,7 +274,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     onClick={() => removeItem(item.productId)}
-                    aria-label={`حذف ${item.title}`}
+                    aria-label={t.cart.removeItemAria(item.title)}
                     className="rounded-full p-1.5 text-ink-soft hover:bg-sand-100 hover:text-clay"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -283,7 +286,7 @@ export default function CartPage() {
                     <button
                       type="button"
                       onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                      aria-label="إنقاص الكمية"
+                      aria-label={t.cart.decreaseQtyAria}
                       className="flex h-9 w-9 items-center justify-center text-ink hover:text-clay"
                     >
                       <Minus className="h-3.5 w-3.5" />
@@ -294,7 +297,7 @@ export default function CartPage() {
                     <button
                       type="button"
                       onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                      aria-label="زيادة الكمية"
+                      aria-label={t.cart.increaseQtyAria}
                       className="flex h-9 w-9 items-center justify-center text-ink hover:text-clay"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -302,7 +305,7 @@ export default function CartPage() {
                   </div>
 
                   <p className="text-sm font-bold text-ink">
-                    {formatMad(item.priceMad * item.quantity)}
+                    {formatMad(item.priceMad * item.quantity, locale)}
                   </p>
                 </div>
               </div>
@@ -313,17 +316,21 @@ export default function CartPage() {
         {/* ملخص الطلب */}
         <aside className="rounded-2xl border border-sand-200 bg-white p-5 lg:col-span-5 lg:self-start">
           <h2 className="text-base font-bold text-ink">
-            ملخص الطلب (<span dir="ltr">COD</span>)
+            {t.cart.summaryTitle} (<span dir="ltr">COD</span>)
           </h2>
 
           <div className="mt-4 space-y-2 border-y border-sand-100 py-4 text-sm">
             <div className="flex items-center justify-between text-ink-muted">
-              <span>مجموع المنتجات</span>
-              <span className="font-semibold text-ink">{formatMad(totalMad)}</span>
+              <span>{t.cart.subtotalLabel}</span>
+              <span className="font-semibold text-ink">
+                {formatMad(totalMad, locale)}
+              </span>
             </div>
             <div className="flex items-center justify-between text-ink-muted">
-              <span>رسوم الشحن</span>
-              <span className="text-xs text-ink-soft">تُؤكد حسب المدينة</span>
+              <span>{t.cart.shippingLabel}</span>
+              <span className="text-xs text-ink-soft">
+                {t.cart.shippingConfirmedByCity}
+              </span>
             </div>
           </div>
 
@@ -334,7 +341,7 @@ export default function CartPage() {
               minLength={2}
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="الاسم الكامل *"
+              placeholder={t.cart.fullNamePlaceholder}
               className="min-h-[44px] w-full rounded-xl border border-sand-200 bg-sand-50 px-3.5 text-sm text-ink placeholder:text-ink-soft focus:border-clay focus:outline-none"
             />
             <input
@@ -343,8 +350,8 @@ export default function CartPage() {
               dir="ltr"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder="06 00 00 00 00 *"
-              className="min-h-[44px] w-full rounded-xl border border-sand-200 bg-sand-50 px-3.5 text-end text-sm text-ink placeholder:text-ink-soft focus:border-clay focus:outline-none"
+              placeholder={t.cart.phonePlaceholder}
+              className={`min-h-[44px] w-full rounded-xl border border-sand-200 bg-sand-50 px-3.5 text-sm text-ink placeholder:text-ink-soft focus:border-clay focus:outline-none ${ltrAlignClass}`}
             />
             <input
               type="text"
@@ -352,7 +359,7 @@ export default function CartPage() {
               minLength={2}
               value={customerCity}
               onChange={(e) => setCustomerCity(e.target.value)}
-              placeholder="المدينة (مثلاً: مراكش، الدار البيضاء) *"
+              placeholder={t.cart.cityPlaceholder}
               className="min-h-[44px] w-full rounded-xl border border-sand-200 bg-sand-50 px-3.5 text-sm text-ink placeholder:text-ink-soft focus:border-clay focus:outline-none"
             />
             <input
@@ -361,14 +368,14 @@ export default function CartPage() {
               minLength={5}
               value={shippingAddr}
               onChange={(e) => setShippingAddr(e.target.value)}
-              placeholder="عنوان التوصيل (الحي / الشارع) *"
+              placeholder={t.cart.addressPlaceholder}
               className="min-h-[44px] w-full rounded-xl border border-sand-200 bg-sand-50 px-3.5 text-sm text-ink placeholder:text-ink-soft focus:border-clay focus:outline-none"
             />
             <textarea
               rows={2}
               value={customerNotes}
               onChange={(e) => setCustomerNotes(e.target.value)}
-              placeholder="ملاحظات إضافية للتوصيل (اختياري)"
+              placeholder={t.cart.notesPlaceholder}
               className="w-full rounded-xl border border-sand-200 bg-sand-50 p-3 text-sm text-ink placeholder:text-ink-soft focus:border-clay focus:outline-none"
             />
 
@@ -396,9 +403,7 @@ export default function CartPage() {
               disabled={submitting}
               className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-sand-50 transition-colors hover:bg-clay disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting
-                ? "جاري تسجيل الطلب..."
-                : "تأكيد الطلب (الدفع عند الاستلام)"}
+              {submitting ? t.cart.submitting : t.cart.confirmOrderCod}
             </button>
           </form>
 
@@ -409,7 +414,7 @@ export default function CartPage() {
             className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-olive/40 bg-olive-light px-5 text-sm font-semibold text-olive transition-colors hover:bg-olive hover:text-white"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>تجهيز مسودة الطلب عبر واتساب</span>
+            <span>{t.cart.prepareWhatsAppDraft}</span>
           </a>
         </aside>
       </div>
