@@ -50,3 +50,24 @@ export function normalizeLocale(value: unknown): Locale {
 export function getOppositeLocale(locale: Locale): Locale {
   return locale === "ar" ? "fr" : "ar";
 }
+
+/**
+ * يكتشف لغة جهاز/متصفح المستخدم المفضلة من قائمة اللغات (`navigator.languages`).
+ * يختار أول لغة مدعومة (`fr` أو `ar`) وإلا يعود إلى اللغة الافتراضية (`ar`).
+ */
+export function detectDeviceLocale(
+  languages?: readonly string[] | string | null
+): Locale {
+  if (!languages) return DEFAULT_LOCALE;
+  const list = typeof languages === "string" ? [languages] : languages;
+
+  for (const raw of list) {
+    if (typeof raw !== "string") continue;
+    const cleaned = raw.trim().toLowerCase();
+    if (!cleaned) continue;
+    if (cleaned === "fr" || cleaned.startsWith("fr-")) return "fr";
+    if (cleaned === "ar" || cleaned.startsWith("ar-")) return "ar";
+  }
+
+  return DEFAULT_LOCALE;
+}

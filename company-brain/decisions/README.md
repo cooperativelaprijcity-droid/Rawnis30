@@ -19,6 +19,7 @@
 | [`ADR-011`](ADR-011-upgrade-nextjs-16-and-eslint-9.md) | ترقية `Next.js 14.2.35 → 16.5.3` و`ESLint 8 → 9` وإغلاق ثغرات `npm audit` الست | مقبول (Accepted) | 2026-12-26 |
 | [`ADR-012`](ADR-012-bilingual-ar-fr-i18n-architecture.md) | دعم ثنائية اللغة (`AR / RTL` ↔ `FR / LTR`) وزر التبديل بدون تبعيات خارجية | مقبول (Accepted) | 2026-12-31 |
 | [`ADR-013`](ADR-013-cloudflare-r2-media-upload-scaffold.md) | تجهيز وحدة رفع الصور السحابي (`Cloudflare R2`) بـ `AWS4-HMAC-SHA256` بدون تبعيات خارجية | مقبول (Accepted) | 2026-12-31 |
+| [`ADR-014`](ADR-014-device-locale-and-full-portal-i18n.md) | الاكتشاف التلقائي للغة الجهاز واستكمال ترجمة `AR/FR` لبوابات البائع والإدارة والمسودات القانونية | مقبول (Accepted) | 2026-12-31 |
 
 ## قالب قرار جديد (`ADR-XXX-title.md`)
 ```markdown
