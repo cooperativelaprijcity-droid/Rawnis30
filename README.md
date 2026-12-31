@@ -4,7 +4,7 @@
 > **الوضع القانوني الحالي:** مبادرة فردية (Individual / Solo Founder)
 > **الميزانية الحالية:** `0` درهم (الاعتماد على الخطط المجانية Free Tiers فقط)
 > **فئة الإطلاق الأولى (MVP):** منتجات التعاونيات المغربية والصناعة التقليدية
-> **آخر تحديث:** 2026-12-26
+> **آخر تحديث:** 2026-12-31
 
 ## ما هو Rawnis30؟
 
@@ -20,7 +20,7 @@
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | قواعد إلزامية لأي وكيل ذكاء اصطناعي يعمل على المشروع |
 | [`company-brain/`](company-brain/README.md) | عقل الشركة: الهوية، الاستراتيجية، نموذج العمل، التقنية، قاعدة البيانات، القرارات، و[`notes/`](company-brain/notes/README.md) |
-| `src/` | كود المنصة (`Next.js 16` + `App Router` + `API Routes` + `Auth/RBAC` + `Rate Limiting` + `Zod` + `SEO/Manifest`) |
+| `src/` | كود المنصة (`Next.js 16` + `React 19` + `App Router` + `API Routes` + `Auth/RBAC` + `Rate Limiting` + `Zod` + `SEO/Manifest`) |
 | `prisma/` | مخطط `PostgreSQL` (`12` جدولاً) والترحيلات الموثّقة (`init` + `RLS`) و`seed.ts` و`bootstrap-admin.ts` |
 | `public/` | الصور والملفات الثابتة |
 | `tests/` | الاختبارات الآلية (`node:test` عبر `tsx --test tests/*.test.ts`) |
