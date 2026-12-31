@@ -9,8 +9,10 @@ import {
   Star,
 } from "lucide-react";
 import { formatMad } from "@/lib/format";
-import { PRODUCT_STATUS_META } from "@/lib/status-labels";
+import { getProductStatusLabel, PRODUCT_STATUS_META } from "@/lib/status-labels";
 import type { ProductStatusValue } from "@/modules/catalog/product-review";
+import { useLocale } from "@/modules/i18n/locale-context";
+import { localizeCategoryBySlug } from "@/modules/i18n/onboarding-fr";
 
 interface AdminProductItem {
   id: string;
@@ -48,6 +50,9 @@ export function AdminProductsPanel({
   dataSource: "demo" | "api";
   onAuditChanged?: () => void;
 }) {
+  const { locale } = useLocale();
+  const isFr = locale === "fr";
+
   const [products, setProducts] = useState<AdminProductItem[]>([]);
   const [statusFilter, setStatusFilter] = useState<ProductFilter>("PENDING_REVIEW");
   const [loading, setLoading] = useState(false);
@@ -71,7 +76,11 @@ export function AdminProductsPanel({
         };
         setFeedback({
           type: "error",
-          text: body.error?.message ?? "تعذر قراءة قائمة المنتجات.",
+          text:
+            body.error?.message ??
+            (isFr
+              ? "Impossible de charger la liste des produits."
+              : "تعذر قراءة قائمة المنتجات."),
         });
         return;
       }
@@ -80,11 +89,14 @@ export function AdminProductsPanel({
       };
       setProducts(body.data?.products ?? []);
     } catch {
-      setFeedback({ type: "error", text: "تعذر الاتصال بالخادم." });
+      setFeedback({
+        type: "error",
+        text: isFr ? "Connexion au serveur impossible." : "تعذر الاتصال بالخادم.",
+      });
     } finally {
       setLoading(false);
     }
-  }, [dataSource, statusFilter]);
+  }, [dataSource, statusFilter, isFr]);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,21 +126,35 @@ export function AdminProductsPanel({
       if (!res.ok) {
         setFeedback({
           type: "error",
-          text: body.error?.message ?? "تعذر تحديث حالة المنتج.",
+          text:
+            body.error?.message ??
+            (isFr
+              ? "Impossible de mettre à jour le statut du produit."
+              : "تعذر تحديث حالة المنتج."),
         });
         return;
       }
 
+      const nextStatusLabel = payload.status
+        ? getProductStatusLabel(payload.status, locale)
+        : "";
       setFeedback({
         type: "success",
         text: payload.status
-          ? `تم تحديث حالة «${product.title}» إلى «${PRODUCT_STATUS_META[payload.status].label}».`
-          : `تم تحديث إبراز المنتج «${product.title}».`,
+          ? isFr
+            ? `Statut de « ${product.title} » mis à jour : « ${nextStatusLabel} ».`
+            : `تم تحديث حالة «${product.title}» إلى «${nextStatusLabel}».`
+          : isFr
+            ? `Mise en avant de « ${product.title} » mise à jour.`
+            : `تم تحديث إبراز المنتج «${product.title}».`,
       });
       onAuditChanged?.();
       await loadProducts();
     } catch {
-      setFeedback({ type: "error", text: "تعذر الاتصال بالخادم." });
+      setFeedback({
+        type: "error",
+        text: isFr ? "Connexion au serveur impossible." : "تعذر الاتصال بالخادم.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -137,9 +163,19 @@ export function AdminProductsPanel({
   if (dataSource !== "api") {
     return (
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950">
-        مراجعة ونشر المنتجات تتطلب الاتصال بقاعدة البيانات الحية (
-        <span dir="ltr">PostgreSQL</span>) وتسجيل الدخول بحساب{" "}
-        <span dir="ltr">ADMIN</span>.
+        {isFr ? (
+          <>
+            La modération et la publication des produits nécessitent la connexion à{" "}
+            <span dir="ltr">PostgreSQL</span> et une session{" "}
+            <span dir="ltr">ADMIN</span>.
+          </>
+        ) : (
+          <>
+            مراجعة ونشر المنتجات تتطلب الاتصال بقاعدة البيانات الحية (
+            <span dir="ltr">PostgreSQL</span>) وتسجيل الدخول بحساب{" "}
+            <span dir="ltr">ADMIN</span>.
+          </>
+        )}
       </div>
     );
   }
@@ -150,11 +186,20 @@ export function AdminProductsPanel({
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
           {(
             [
-              { key: "PENDING_REVIEW", label: "بانتظار المراجعة" },
-              { key: "PUBLISHED", label: "منشور" },
-              { key: "DRAFT", label: "مسودة" },
-              { key: "ARCHIVED", label: "مؤرشف" },
-              { key: "ALL", label: "الكل" },
+              {
+                key: "PENDING_REVIEW",
+                label: getProductStatusLabel("PENDING_REVIEW", locale),
+              },
+              {
+                key: "PUBLISHED",
+                label: getProductStatusLabel("PUBLISHED", locale),
+              },
+              { key: "DRAFT", label: getProductStatusLabel("DRAFT", locale) },
+              {
+                key: "ARCHIVED",
+                label: getProductStatusLabel("ARCHIVED", locale),
+              },
+              { key: "ALL", label: isFr ? "Tous" : "الكل" },
             ] as const
           ).map((item) => (
             <button
@@ -178,7 +223,7 @@ export function AdminProductsPanel({
           className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-3.5 text-xs font-semibold text-ink hover:border-clay"
         >
           <RefreshCw className="h-3.5 w-3.5" />
-          <span>تحديث</span>
+          <span>{isFr ? "Actualiser" : "تحديث"}</span>
         </button>
       </div>
 
@@ -202,22 +247,29 @@ export function AdminProductsPanel({
 
       {loading ? (
         <div className="rounded-2xl border border-sand-200 bg-white p-8 text-center text-sm text-ink-muted">
-          جاري تحميل المنتجات...
+          {isFr ? "Chargement des produits..." : "جاري تحميل المنتجات..."}
         </div>
       ) : products.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-8 text-center text-sm text-ink-muted">
           <Package className="mx-auto mb-2 h-6 w-6 text-ink-soft" />
-          لا توجد منتجات ضمن هذا الفلتر حالياً.
+          {isFr
+            ? "Aucun produit pour ce filtre actuellement."
+            : "لا توجد منتجات ضمن هذا الفلتر حالياً."}
         </div>
       ) : (
         <div className="space-y-3">
           {products.map((product) => {
             const meta = PRODUCT_STATUS_META[product.status];
             const busy = busyId === product.id;
+            const catLabel = localizeCategoryBySlug(
+              product.category.slug,
+              product.category.nameAr,
+              locale
+            );
             return (
               <div
                 key={product.id}
-                className="rounded-2xl border border-sand-200 bg-white p-4 space-y-3"
+                className="space-y-3 rounded-2xl border border-sand-200 bg-white p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1 space-y-1">
@@ -226,27 +278,29 @@ export function AdminProductsPanel({
                       <span
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
                       >
-                        {meta.label}
+                        {getProductStatusLabel(product.status, locale)}
                       </span>
                       {product.featured && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-clay/30 bg-clay/10 px-2 py-0.5 text-[11px] font-semibold text-clay">
                           <Star className="h-3 w-3" />
-                          مبرز
+                          {isFr ? "En vedette" : "مبرز"}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-ink-muted">
-                      {product.store.name} ({product.store.city}) ·{" "}
-                      {product.category.nameAr} · {formatMad(product.priceMad)} /{" "}
-                      {product.unitLabel} · المخزون: {product.stock}
+                      {product.store.name} ({product.store.city}) · {catLabel} ·{" "}
+                      {formatMad(product.priceMad, locale)} / {product.unitLabel} ·{" "}
+                      {isFr ? "Stock :" : "المخزون:"} {product.stock}
                     </p>
                     <p className="text-xs leading-relaxed text-ink-soft">
-                      المصدر: {product.originNote} — {product.shortSubtitle}
+                      {isFr ? "Origine :" : "المصدر:"} {product.originNote} —{" "}
+                      {product.shortSubtitle}
                     </p>
                     {product.store.status !== "APPROVED" && (
                       <p className="text-xs font-medium text-amber-800">
-                        تنبيه: المتجر بحالة {product.store.status} — اعتمد المتجر
-                        أولاً قبل النشر.
+                        {isFr
+                          ? `Attention : la boutique est au statut ${product.store.status} — approuvez d'abord la boutique avant de publier.`
+                          : `تنبيه: المتجر بحالة ${product.store.status} — اعتمد المتجر أولاً قبل النشر.`}
                       </p>
                     )}
                   </div>
@@ -262,7 +316,7 @@ export function AdminProductsPanel({
                       }
                       className="min-h-[40px] rounded-full bg-olive px-4 text-xs font-semibold text-white hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      موافقة ونشر
+                      {isFr ? "Approuver et publier" : "موافقة ونشر"}
                     </button>
                   )}
 
@@ -277,7 +331,7 @@ export function AdminProductsPanel({
                       }
                       className="min-h-[40px] rounded-full border border-amber-300 bg-amber-50 px-4 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
                     >
-                      إعادة للمراجعة
+                      {isFr ? "Remettre en révision" : "إعادة للمراجعة"}
                     </button>
                   )}
 
@@ -290,7 +344,7 @@ export function AdminProductsPanel({
                       }
                       className="min-h-[40px] rounded-full border border-red-200 bg-red-50 px-4 text-xs font-semibold text-red-800 hover:bg-red-100 disabled:opacity-50"
                     >
-                      أرشفة
+                      {isFr ? "Archiver" : "أرشفة"}
                     </button>
                   )}
 
@@ -305,7 +359,15 @@ export function AdminProductsPanel({
                     className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-sand-200 bg-sand-50 px-4 text-xs font-semibold text-ink hover:border-clay hover:text-clay disabled:opacity-50"
                   >
                     <Star className="h-3.5 w-3.5" />
-                    <span>{product.featured ? "إلغاء الإبراز" : "إبراز"}</span>
+                    <span>
+                      {product.featured
+                        ? isFr
+                          ? "Retirer de la une"
+                          : "إلغاء الإبراز"
+                        : isFr
+                          ? "Mettre en avant"
+                          : "إبراز"}
+                    </span>
                   </button>
                 </div>
               </div>

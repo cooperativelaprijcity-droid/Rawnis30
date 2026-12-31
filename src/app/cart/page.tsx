@@ -16,6 +16,7 @@ import {
 import { buildWhatsAppShareUrl, formatMad } from "@/lib/format";
 import { useCart } from "@/modules/cart/cart-context";
 import { useLocale } from "@/modules/i18n/locale-context";
+import { localizeCartItem } from "@/modules/i18n/sample-catalog-fr";
 
 interface CreatedOrderSummary {
   id: string;
@@ -30,6 +31,7 @@ export default function CartPage() {
   const { locale, dir, t } = useLocale();
   const BackArrow = dir === "rtl" ? ArrowRight : ArrowLeft;
   const ltrAlignClass = locale === "ar" ? "text-right" : "text-left";
+  const displayItems = items.map((item) => localizeCartItem(item, locale));
 
   const [customerName, setCustomerName] = useState("");
   const [customerCity, setCustomerCity] = useState("");
@@ -42,7 +44,7 @@ export default function CartPage() {
   const [confirmedOrder, setConfirmedOrder] =
     useState<CreatedOrderSummary | null>(null);
 
-  const orderLines = items
+  const orderLines = displayItems
     .map(
       (item) =>
         `• ${item.title} (${item.quantity} × ${formatMad(item.priceMad, locale)}) = ${formatMad(item.priceMad * item.quantity, locale)}`
@@ -242,7 +244,7 @@ export default function CartPage() {
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* قائمة العناصر */}
         <ul className="space-y-4 lg:col-span-7">
-          {items.map((item) => (
+          {displayItems.map((item) => (
             <li
               key={item.productId}
               className="flex gap-4 rounded-2xl border border-sand-200 bg-white p-3.5 sm:p-4"

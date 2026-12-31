@@ -17,11 +17,19 @@ import {
   X,
 } from "lucide-react";
 import { formatMad } from "@/lib/format";
-import { ORDER_STATUS_META, PRODUCT_STATUS_META } from "@/lib/status-labels";
 import {
-  APPLICATION_STATUS_META,
-  type VendorApplicationStatus,
-} from "@/modules/vendor-onboarding/types";
+  getOrderStatusLabel,
+  getProductStatusLabel,
+  ORDER_STATUS_META,
+  PRODUCT_STATUS_META,
+} from "@/lib/status-labels";
+import { useLocale } from "@/modules/i18n/locale-context";
+import {
+  getApplicationStatusMeta,
+  localizeCategoryBySlug,
+  localizeRegion,
+} from "@/modules/i18n/onboarding-fr";
+import type { VendorApplicationStatus } from "@/modules/vendor-onboarding/types";
 import type { ProductStatusValue } from "@/modules/catalog/product-review";
 import type { OrderStatusValue } from "@/modules/orders/status-transitions";
 
@@ -93,9 +101,9 @@ interface CategoryOption {
   nameAr: string;
 }
 
-function formatDateShort(iso: string): string {
+function formatDateShort(iso: string, intlLocale: string): string {
   try {
-    return new Intl.DateTimeFormat("ar-MA", {
+    return new Intl.DateTimeFormat(intlLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -108,6 +116,10 @@ function formatDateShort(iso: string): string {
 }
 
 export function VendorDashboard() {
+  const { locale, meta: localeMeta } = useLocale();
+  const isFr = locale === "fr";
+  const ltrAlignClass = isFr ? "text-left" : "text-end";
+
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<
     "ready" | "unauthenticated" | "db_unavailable" | "error"
@@ -175,7 +187,9 @@ export function VendorDashboard() {
       if (meRes.status === 503) {
         setState("db_unavailable");
         setStatusMessage(
-          "قاعدة البيانات PostgreSQL أو AUTH_SECRET غير مضبوطين بعد (وضع العرض التجريبي)."
+          isFr
+            ? "La base de données PostgreSQL ou AUTH_SECRET ne sont pas encore configurés (mode démonstration)."
+            : "قاعدة البيانات PostgreSQL أو AUTH_SECRET غير مضبوطين بعد (وضع العرض التجريبي)."
         );
         setLoading(false);
         return;
@@ -187,7 +201,11 @@ export function VendorDashboard() {
       }
       if (!meRes.ok) {
         setState("error");
-        setStatusMessage("تعذر التحقق من حسابك حالياً.");
+        setStatusMessage(
+          isFr
+            ? "Impossible de vérifier votre compte actuellement."
+            : "تعذر التحقق من حسابك حالياً."
+        );
         setLoading(false);
         return;
       }
@@ -269,11 +287,15 @@ export function VendorDashboard() {
       setState("ready");
     } catch {
       setState("error");
-      setStatusMessage("تعذر الاتصال بالخادم حالياً. حاول مرة أخرى.");
+      setStatusMessage(
+        isFr
+          ? "Connexion au serveur impossible. Veuillez réessayer."
+          : "تعذر الاتصال بالخادم حالياً. حاول مرة أخرى."
+      );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isFr]);
 
   useEffect(() => {
     let cancelled = false;
@@ -299,14 +321,15 @@ export function VendorDashboard() {
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
-    // نسمح بإعادة اختيار نفس الملف عند الحاجة
     e.target.value = "";
     if (!file) return;
 
     setUploadError(null);
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
     if (!allowedTypes.includes(file.type)) {
-      const msg = "نوع الصورة غير مدعوم. يُسمح فقط بصيغ JPG وPNG وWebP.";
+      const msg = isFr
+        ? "Format d'image non pris en charge. Utilisez JPG, PNG ou WebP."
+        : "نوع الصورة غير مدعوم. يُسمح فقط بصيغ JPG وPNG وWebP.";
       setUploadError(msg);
       showToast("error", msg);
       return;
@@ -314,14 +337,18 @@ export function VendorDashboard() {
 
     const maxBytes = 5 * 1024 * 1024;
     if (file.size <= 0 || file.size > maxBytes) {
-      const msg = "حجم الصورة يجب أن يكون أقل من 5 ميغابايت.";
+      const msg = isFr
+        ? "La taille de l'image doit être inférieure à 5 Mo."
+        : "حجم الصورة يجب أن يكون أقل من 5 ميغابايت.";
       setUploadError(msg);
       showToast("error", msg);
       return;
     }
 
     if (!newStoreId) {
-      const msg = "اختر المتجر المعتمد أولاً قبل رفع الصورة.";
+      const msg = isFr
+        ? "Sélectionnez d'abord une boutique approuvée."
+        : "اختر المتجر المعتمد أولاً قبل رفع الصورة.";
       setUploadError(msg);
       showToast("error", msg);
       return;
@@ -349,9 +376,16 @@ export function VendorDashboard() {
         error?: { message?: string };
       };
 
-      if (!presignRes.ok || !presignBody.data?.uploadUrl || !presignBody.data?.publicUrl) {
+      if (
+        !presignRes.ok ||
+        !presignBody.data?.uploadUrl ||
+        !presignBody.data?.publicUrl
+      ) {
         const msg =
-          presignBody.error?.message ?? "تعذر تجهيز رابط رفع الصورة حالياً.";
+          presignBody.error?.message ??
+          (isFr
+            ? "Impossible de préparer le lien de téléversement."
+            : "تعذر تجهيز رابط رفع الصورة حالياً.");
         setUploadError(msg);
         showToast("error", msg);
         return;
@@ -367,16 +401,23 @@ export function VendorDashboard() {
       });
 
       if (!uploadRes.ok) {
-        const msg = "فشل رفع الصورة إلى التخزين السحابي. تحقق من إعدادات CORS في R2.";
+        const msg = isFr
+          ? "Échec de l'envoi vers le stockage cloud. Vérifiez la configuration CORS de R2."
+          : "فشل رفع الصورة إلى التخزين السحابي. تحقق من إعدادات CORS في R2.";
         setUploadError(msg);
         showToast("error", msg);
         return;
       }
 
       setNewImageUrl(presignBody.data.publicUrl);
-      showToast("success", "تم رفع صورة المنتج بنجاح.");
+      showToast(
+        "success",
+        isFr ? "Image du produit téléversée." : "تم رفع صورة المنتج بنجاح."
+      );
     } catch {
-      const msg = "تعذر الاتصال بخدمة رفع الصور حالياً.";
+      const msg = isFr
+        ? "Service de téléversement inaccessible pour le moment."
+        : "تعذر الاتصال بخدمة رفع الصور حالياً.";
       setUploadError(msg);
       showToast("error", msg);
     } finally {
@@ -413,14 +454,18 @@ export function VendorDashboard() {
           : undefined;
         showToast(
           "error",
-          firstDetail ?? body.error?.message ?? "تعذر إضافة المنتج."
+          firstDetail ??
+            body.error?.message ??
+            (isFr ? "Impossible d'ajouter le produit." : "تعذر إضافة المنتج.")
         );
         return;
       }
 
       showToast(
         "success",
-        "تمت إضافة المنتج بنجاح وإرساله لمراجعة الإدارة (PENDING_REVIEW)."
+        isFr
+          ? "Produit ajouté et envoyé en révision (PENDING_REVIEW)."
+          : "تمت إضافة المنتج بنجاح وإرساله لمراجعة الإدارة (PENDING_REVIEW)."
       );
       setNewTitle("");
       setNewSubtitle("");
@@ -433,7 +478,12 @@ export function VendorDashboard() {
       setShowAddForm(false);
       await loadAll();
     } catch {
-      showToast("error", "تعذر الاتصال بالخادم لإضافة المنتج.");
+      showToast(
+        "error",
+        isFr
+          ? "Connexion au serveur impossible pour ajouter le produit."
+          : "تعذر الاتصال بالخادم لإضافة المنتج."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -443,7 +493,12 @@ export function VendorDashboard() {
     const raw = stockDrafts[product.id];
     const parsedStock = Number(raw);
     if (!Number.isInteger(parsedStock) || parsedStock < 0) {
-      showToast("error", "أدخل عدداً صحيحاً للمخزون (0 أو أكثر).");
+      showToast(
+        "error",
+        isFr
+          ? "Saisissez un nombre entier positif ou zéro."
+          : "أدخل عدداً صحيحاً للمخزون (0 أو أكثر)."
+      );
       return;
     }
 
@@ -458,7 +513,11 @@ export function VendorDashboard() {
         error?: { message?: string };
       };
       if (!res.ok) {
-        showToast("error", body.error?.message ?? "تعذر تحديث المخزون.");
+        showToast(
+          "error",
+          body.error?.message ??
+            (isFr ? "Impossible de mettre à jour le stock." : "تعذر تحديث المخزون.")
+        );
         return;
       }
       setProducts((prev) =>
@@ -467,11 +526,18 @@ export function VendorDashboard() {
       showToast(
         "success",
         product.status === "PUBLISHED"
-          ? "تم تحديث المخزون وبقي المنتج منشوراً للعملاء."
-          : "تم تحديث المخزون بنجاح."
+          ? isFr
+            ? "Stock mis à jour. Le produit reste publié."
+            : "تم تحديث المخزون وبقي المنتج منشوراً للعملاء."
+          : isFr
+            ? "Stock mis à jour."
+            : "تم تحديث المخزون بنجاح."
       );
     } catch {
-      showToast("error", "تعذر الاتصال بالخادم.");
+      showToast(
+        "error",
+        isFr ? "Connexion au serveur impossible." : "تعذر الاتصال بالخادم."
+      );
     } finally {
       setBusyProductId(null);
     }
@@ -515,7 +581,11 @@ export function VendorDashboard() {
           : undefined;
         showToast(
           "error",
-          firstDetail ?? body.error?.message ?? "تعذر حفظ تعديلات المنتج."
+          firstDetail ??
+            body.error?.message ??
+            (isFr
+              ? "Impossible d'enregistrer les modifications."
+              : "تعذر حفظ تعديلات المنتج.")
         );
         return;
       }
@@ -523,14 +593,22 @@ export function VendorDashboard() {
       const returnedStatus = body.data?.product?.status;
       showToast(
         "success",
-        editingProduct.status === "PUBLISHED" && returnedStatus === "PENDING_REVIEW"
-          ? "تم حفظ التعديلات وإعادة المنتج إلى مراجعة الإدارة (PENDING_REVIEW)."
-          : "تم حفظ تعديلات المنتج بنجاح."
+        editingProduct.status === "PUBLISHED" &&
+          returnedStatus === "PENDING_REVIEW"
+          ? isFr
+            ? "Modifications enregistrées. Produit renvoyé en révision (PENDING_REVIEW)."
+            : "تم حفظ التعديلات وإعادة المنتج إلى مراجعة الإدارة (PENDING_REVIEW)."
+          : isFr
+            ? "Modifications du produit enregistrées."
+            : "تم حفظ تعديلات المنتج بنجاح."
       );
       setEditingProduct(null);
       await loadAll();
     } catch {
-      showToast("error", "تعذر الاتصال بالخادم.");
+      showToast(
+        "error",
+        isFr ? "Connexion au serveur impossible." : "تعذر الاتصال بالخادم."
+      );
     } finally {
       setBusyProductId(null);
     }
@@ -553,19 +631,28 @@ export function VendorDashboard() {
       if (!res.ok) {
         showToast(
           "error",
-          body.error?.message ?? "تعذر تحديث حالة الطلب."
+          body.error?.message ??
+            (isFr
+              ? "Impossible de mettre à jour le statut de la commande."
+              : "تعذر تحديث حالة الطلب.")
         );
         return;
       }
       setOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
       );
+      const nextLabel = getOrderStatusLabel(nextStatus, locale);
       showToast(
         "success",
-        `تم تحديث حالة الطلب إلى «${ORDER_STATUS_META[nextStatus].label}».`
+        isFr
+          ? `Statut de la commande mis à jour : « ${nextLabel} ».`
+          : `تم تحديث حالة الطلب إلى «${nextLabel}».`
       );
     } catch {
-      showToast("error", "تعذر الاتصال بالخادم.");
+      showToast(
+        "error",
+        isFr ? "Connexion au serveur impossible." : "تعذر الاتصال بالخادم."
+      );
     } finally {
       setBusyOrderId(null);
     }
@@ -574,7 +661,9 @@ export function VendorDashboard() {
   if (loading) {
     return (
       <div className="rounded-2xl border border-sand-200 bg-white p-8 text-center text-sm text-ink-muted">
-        جاري تحميل بيانات لوحة البائع...
+        {isFr
+          ? "Chargement du tableau de bord vendeur..."
+          : "جاري تحميل بيانات لوحة البائع..."}
       </div>
     );
   }
@@ -585,14 +674,18 @@ export function VendorDashboard() {
         <div className="flex items-start gap-3">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
           <div className="space-y-3 text-sm leading-relaxed">
-            <p className="font-bold">لوحة البائع غير متاحة في الوضع التجريبي بدون قاعدة بيانات</p>
+            <p className="font-bold">
+              {isFr
+                ? "Espace vendeur indisponible en mode démo sans base de données"
+                : "لوحة البائع غير متاحة في الوضع التجريبي بدون قاعدة بيانات"}
+            </p>
             <p>{statusMessage}</p>
             <div className="flex flex-wrap gap-2">
               <Link
                 href="/vendor"
                 className="inline-flex min-h-[40px] items-center rounded-full bg-ink px-4 text-xs font-semibold text-sand-50 hover:bg-clay"
               >
-                نموذج انضمام البائع
+                {isFr ? "Formulaire d'inscription" : "نموذج انضمام البائع"}
               </Link>
               <button
                 type="button"
@@ -600,7 +693,7 @@ export function VendorDashboard() {
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-amber-300 bg-white px-4 text-xs font-semibold text-amber-900"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                <span>إعادة المحاولة</span>
+                <span>{isFr ? "Réessayer" : "إعادة المحاولة"}</span>
               </button>
             </div>
           </div>
@@ -614,24 +707,33 @@ export function VendorDashboard() {
       <div className="rounded-2xl border border-sand-200 bg-white p-8 text-center">
         <Store className="mx-auto h-10 w-10 text-clay" />
         <h2 className="mt-4 text-xl font-bold text-ink">
-          تسجيل الدخول مطلوب
+          {isFr ? "Connexion requise" : "تسجيل الدخول مطلوب"}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-          سجّل دخولك للوصول إلى حالة متجرك وإدارة المنتجات والمخزون وطلبات{" "}
-          <span dir="ltr">COD</span>.
+          {isFr ? (
+            <>
+              Connectez-vous pour suivre votre boutique et gérer vos produits,
+              votre stock et vos commandes <span dir="ltr">COD</span>.
+            </>
+          ) : (
+            <>
+              سجّل دخولك للوصول إلى حالة متجرك وإدارة المنتجات والمخزون وطلبات{" "}
+              <span dir="ltr">COD</span>.
+            </>
+          )}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/login"
             className="inline-flex min-h-[44px] items-center rounded-full bg-ink px-6 text-sm font-semibold text-sand-50 hover:bg-clay"
           >
-            تسجيل الدخول
+            {isFr ? "Se connecter" : "تسجيل الدخول"}
           </Link>
           <Link
             href="/vendor"
             className="inline-flex min-h-[44px] items-center rounded-full border border-sand-300 bg-white px-6 text-sm font-semibold text-ink hover:border-clay hover:text-clay"
           >
-            طلب انضمام جديد
+            {isFr ? "Nouvelle demande" : "طلب انضمام جديد"}
           </Link>
         </div>
       </div>
@@ -658,31 +760,36 @@ export function VendorDashboard() {
         </div>
       )}
 
-      {/* ملخص المتاجر / حالة الطلب */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-ink">متاجري وطلبات الانضمام</h2>
+          <h2 className="text-base font-bold text-ink">
+            {isFr ? "Mes boutiques et demandes" : "متاجري وطلبات الانضمام"}
+          </h2>
           <Link
             href="/vendor"
             className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-sand-200 bg-white px-3.5 text-xs font-semibold text-ink hover:border-clay hover:text-clay"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>إرسال طلب متجر جديد</span>
+            <span>
+              {isFr ? "Nouvelle demande" : "إرسال طلب متجر جديد"}
+            </span>
           </Link>
         </div>
 
         {stores.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-6 text-center text-sm text-ink-muted">
-            لا يوجد أي متجر أو طلب انضمام مرتبط بحسابك بعد.{" "}
+            {isFr
+              ? "Aucune boutique ou demande associée à votre compte. "
+              : "لا يوجد أي متجر أو طلب انضمام مرتبط بحسابك بعد. "}
             <Link href="/vendor" className="font-semibold text-clay underline">
-              قدّم طلب الانضمام الآن
+              {isFr ? "Soumettre une demande" : "قدّم طلب الانضمام الآن"}
             </Link>
             .
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {stores.map((store) => {
-              const meta = APPLICATION_STATUS_META[store.status];
+              const meta = getApplicationStatusMeta(store.status, locale);
               return (
                 <div
                   key={store.id}
@@ -692,7 +799,7 @@ export function VendorDashboard() {
                     <div>
                       <p className="font-bold text-ink">{store.name}</p>
                       <p className="mt-0.5 text-xs text-ink-muted">
-                        {store.city} · {store.region}
+                        {store.city} · {localizeRegion(store.region, locale)}
                       </p>
                     </div>
                     <span
@@ -705,11 +812,14 @@ export function VendorDashboard() {
                     <span dir="ltr" className="font-mono">
                       {store.referenceCode}
                     </span>
-                    <span>المنتجات: {store._count.products}</span>
+                    <span>
+                      {isFr ? "Produits :" : "المنتجات:"} {store._count.products}
+                    </span>
                   </div>
                   {store.adminNotes && (
                     <p className="mt-2 rounded-xl bg-sand-50 p-2.5 text-xs text-ink-muted">
-                      ملاحظة الإدارة: {store.adminNotes}
+                      {isFr ? "Note admin :" : "ملاحظة الإدارة:"}{" "}
+                      {store.adminNotes}
                     </p>
                   )}
                 </div>
@@ -719,7 +829,6 @@ export function VendorDashboard() {
         )}
       </section>
 
-      {/* لا تظهر إدارة المنتجات والطلبات إلا للبائع أو الإدارة */}
       {user &&
         (user.role === "VENDOR" ||
           user.role === "ADMIN" ||
@@ -728,7 +837,9 @@ export function VendorDashboard() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div
                 role="tablist"
-                aria-label="أقسام لوحة البائع"
+                aria-label={
+                  isFr ? "Sections vendeur" : "أقسام لوحة البائع"
+                }
                 className="flex items-center gap-2"
               >
                 <button
@@ -743,7 +854,11 @@ export function VendorDashboard() {
                   }`}
                 >
                   <Package className="h-4 w-4" />
-                  <span>المنتجات ({products.length})</span>
+                  <span>
+                    {isFr
+                      ? `Produits (${products.length})`
+                      : `المنتجات (${products.length})`}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -757,7 +872,11 @@ export function VendorDashboard() {
                   }`}
                 >
                   <ClipboardList className="h-4 w-4" />
-                  <span>الطلبات ({orders.length})</span>
+                  <span>
+                    {isFr
+                      ? `Commandes (${orders.length})`
+                      : `الطلبات (${orders.length})`}
+                  </span>
                 </button>
               </div>
 
@@ -768,7 +887,15 @@ export function VendorDashboard() {
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-clay px-4 text-sm font-semibold text-white hover:bg-clay-dark"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>{showAddForm ? "إخفاء النموذج" : "إضافة منتج"}</span>
+                  <span>
+                    {showAddForm
+                      ? isFr
+                        ? "Masquer le formulaire"
+                        : "إخفاء النموذج"
+                      : isFr
+                        ? "Ajouter un produit"
+                        : "إضافة منتج"}
+                  </span>
                 </button>
               )}
             </div>
@@ -782,13 +909,15 @@ export function VendorDashboard() {
                   >
                     <div className="flex items-center justify-between">
                       <h3 className="text-base font-bold text-ink">
-                        إضافة منتج جديد (يُرسل للمراجعة قبل النشر)
+                        {isFr
+                          ? "Ajouter un produit (soumis à validation avant publication)"
+                          : "إضافة منتج جديد (يُرسل للمراجعة قبل النشر)"}
                       </h3>
                       <button
                         type="button"
                         onClick={() => setShowAddForm(false)}
                         className="rounded-full p-1.5 text-ink-soft hover:bg-sand-100"
-                        aria-label="إغلاق"
+                        aria-label={isFr ? "Fermer" : "إغلاق"}
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -797,7 +926,7 @@ export function VendorDashboard() {
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
                         <label className="mb-1 block text-xs font-semibold text-ink">
-                          المتجر المعتمد *
+                          {isFr ? "Boutique approuvée *" : "المتجر المعتمد *"}
                         </label>
                         <select
                           required
@@ -818,7 +947,7 @@ export function VendorDashboard() {
 
                       <div>
                         <label className="mb-1 block text-xs font-semibold text-ink">
-                          التصنيف *
+                          {isFr ? "Catégorie *" : "التصنيف *"}
                         </label>
                         <select
                           required
@@ -828,7 +957,11 @@ export function VendorDashboard() {
                         >
                           {categories.map((cat) => (
                             <option key={cat.slug} value={cat.slug}>
-                              {cat.nameAr}
+                              {localizeCategoryBySlug(
+                                cat.slug,
+                                cat.nameAr,
+                                locale
+                              )}
                             </option>
                           ))}
                         </select>
@@ -839,7 +972,9 @@ export function VendorDashboard() {
                         minLength={3}
                         value={newTitle}
                         onChange={(e) => setNewTitle(e.target.value)}
-                        placeholder="اسم المنتج *"
+                        placeholder={
+                          isFr ? "Nom du produit *" : "اسم المنتج *"
+                        }
                         className="min-h-[44px] rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
                       />
                       <input
@@ -847,7 +982,11 @@ export function VendorDashboard() {
                         minLength={3}
                         value={newSubtitle}
                         onChange={(e) => setNewSubtitle(e.target.value)}
-                        placeholder="وصف قصير (مثال: معصور على البارد) *"
+                        placeholder={
+                          isFr
+                            ? "Sous-titre court (ex. pression à froid) *"
+                            : "وصف قصير (مثال: معصور على البارد) *"
+                        }
                         className="min-h-[44px] rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
                       />
                       <input
@@ -855,14 +994,20 @@ export function VendorDashboard() {
                         minLength={2}
                         value={newOriginNote}
                         onChange={(e) => setNewOriginNote(e.target.value)}
-                        placeholder="المصدر / المنطقة *"
+                        placeholder={
+                          isFr ? "Origine / Région *" : "المصدر / المنطقة *"
+                        }
                         className="min-h-[44px] rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
                       />
                       <input
                         required
                         value={newUnitLabel}
                         onChange={(e) => setNewUnitLabel(e.target.value)}
-                        placeholder="الوحدة (مثال: 250 مل، 500 غ، قطعة) *"
+                        placeholder={
+                          isFr
+                            ? "Unité (ex. 250 ml, 500 g, pièce) *"
+                            : "الوحدة (مثال: 250 مل، 500 غ، قطعة) *"
+                        }
                         className="min-h-[44px] rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
                       />
                       <input
@@ -872,7 +1017,9 @@ export function VendorDashboard() {
                         min="0.01"
                         value={newPriceMad}
                         onChange={(e) => setNewPriceMad(e.target.value)}
-                        placeholder="السعر بالدرهم (MAD) *"
+                        placeholder={
+                          isFr ? "Prix en MAD *" : "السعر بالدرهم (MAD) *"
+                        }
                         className="min-h-[44px] rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
                       />
                       <input
@@ -882,7 +1029,9 @@ export function VendorDashboard() {
                         step="1"
                         value={newStock}
                         onChange={(e) => setNewStock(e.target.value)}
-                        placeholder="الكمية المتوفرة *"
+                        placeholder={
+                          isFr ? "Quantité disponible *" : "الكمية المتوفرة *"
+                        }
                         className="min-h-[44px] rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
                       />
                     </div>
@@ -893,14 +1042,20 @@ export function VendorDashboard() {
                       rows={3}
                       value={newDescription}
                       onChange={(e) => setNewDescription(e.target.value)}
-                      placeholder="وصف كامل للمنتج وطريقة التحضير أو الصنع (15 حرفاً على الأقل) *"
+                      placeholder={
+                        isFr
+                          ? "Description complète et méthode de fabrication (15 caractères min.) *"
+                          : "وصف كامل للمنتج وطريقة التحضير أو الصنع (15 حرفاً على الأقل) *"
+                      }
                       className="w-full rounded-xl border border-sand-300 bg-sand-50 p-3 text-sm"
                     />
 
                     <div className="space-y-3 rounded-xl border border-sand-200 bg-sand-50/70 p-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-ink">
-                          صورة المنتج (JPG / PNG / WebP — حتى 5 ميغابايت)
+                          {isFr
+                            ? "Image du produit (JPG / PNG / WebP — jusqu'à 5 Mo)"
+                            : "صورة المنتج (JPG / PNG / WebP — حتى 5 ميغابايت)"}
                         </p>
                         <label
                           className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
@@ -916,8 +1071,12 @@ export function VendorDashboard() {
                           )}
                           <span>
                             {uploadingImage
-                              ? "جاري الرفع..."
-                              : "رفع من الهاتف (Cloudflare R2)"}
+                              ? isFr
+                                ? "Téléversement..."
+                                : "جاري الرفع..."
+                              : isFr
+                                ? "Importer (Cloudflare R2)"
+                                : "رفع من الهاتف (Cloudflare R2)"}
                           </span>
                           <input
                             type="file"
@@ -931,15 +1090,32 @@ export function VendorDashboard() {
 
                       {mediaUploadConfigured === false && (
                         <p className="text-[11px] leading-relaxed text-ink-soft">
-                          وحدة الرفع المباشر عبر <span dir="ltr">Cloudflare R2</span> جاهزة
-                          برمجياً، وبانتظار ضبط مفاتيح البيئة في <span dir="ltr">Vercel</span>{" "}
-                          (خطة مجانية بدون تفعيل مدفوع). يمكنك حالياً لصق رابط صورة{" "}
-                          <span dir="ltr">https://</span> اختيارياً.
+                          {isFr ? (
+                            <>
+                              Le module d&apos;envoi direct via{" "}
+                              <span dir="ltr">Cloudflare R2</span> est prêt et attend
+                              la configuration des variables dans{" "}
+                              <span dir="ltr">Vercel</span> (offre gratuite). Vous
+                              pouvez coller une URL <span dir="ltr">https://</span> en
+                              option.
+                            </>
+                          ) : (
+                            <>
+                              وحدة الرفع المباشر عبر{" "}
+                              <span dir="ltr">Cloudflare R2</span> جاهزة برمجياً،
+                              وبانتظار ضبط مفاتيح البيئة في{" "}
+                              <span dir="ltr">Vercel</span> (خطة مجانية بدون تفعيل
+                              مدفوع). يمكنك حالياً لصق رابط صورة{" "}
+                              <span dir="ltr">https://</span> اختيارياً.
+                            </>
+                          )}
                         </p>
                       )}
 
                       {uploadError && (
-                        <p className="text-xs font-medium text-red-700">{uploadError}</p>
+                        <p className="text-xs font-medium text-red-700">
+                          {uploadError}
+                        </p>
                       )}
 
                       <input
@@ -947,8 +1123,12 @@ export function VendorDashboard() {
                         dir="ltr"
                         value={newImageUrl}
                         onChange={(e) => setNewImageUrl(e.target.value)}
-                        placeholder="رابط صورة المنتج (https://...) — اختياري حالياً"
-                        className="min-h-[44px] w-full rounded-xl border border-sand-300 bg-white px-3 text-end text-sm"
+                        placeholder={
+                          isFr
+                            ? "URL de l'image (https://...) — optionnel"
+                            : "رابط صورة المنتج (https://...) — اختياري حالياً"
+                        }
+                        className={`min-h-[44px] w-full rounded-xl border border-sand-300 bg-white px-3 text-sm ${ltrAlignClass}`}
                       />
 
                       {/^https?:\/\//i.test(newImageUrl.trim()) && (
@@ -956,16 +1136,28 @@ export function VendorDashboard() {
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={newImageUrl.trim()}
-                            alt={newTitle || "معاينة صورة المنتج"}
+                            alt={
+                              newTitle ||
+                              (isFr
+                                ? "Aperçu de l'image du produit"
+                                : "معاينة صورة المنتج")
+                            }
                             className="h-14 w-14 shrink-0 rounded-lg border border-sand-200 object-cover"
                           />
-                          <p className="min-w-0 flex-1 truncate text-xs text-ink-muted" dir="ltr">
+                          <p
+                            className="min-w-0 flex-1 truncate text-xs text-ink-muted"
+                            dir="ltr"
+                          >
                             {newImageUrl.trim()}
                           </p>
                           <button
                             type="button"
                             onClick={() => setNewImageUrl("")}
-                            aria-label="إزالة رابط الصورة"
+                            aria-label={
+                              isFr
+                                ? "Supprimer l'URL de l'image"
+                                : "إزالة رابط الصورة"
+                            }
                             className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-ink-soft hover:bg-sand-100 hover:text-red-700"
                           >
                             <X className="h-4 w-4" />
@@ -980,23 +1172,36 @@ export function VendorDashboard() {
                       className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-sand-50 hover:bg-clay disabled:opacity-60 sm:w-auto"
                     >
                       {submitting
-                        ? "جاري الإضافة..."
+                        ? isFr
+                          ? "Ajout en cours..."
+                          : "جاري الإضافة..."
                         : uploadingImage
-                          ? "انتظر اكتمال رفع الصورة..."
-                          : "إرسال المنتج للمراجعة"}
+                          ? isFr
+                            ? "Attendez la fin du téléversement..."
+                            : "انتظر اكتمال رفع الصورة..."
+                          : isFr
+                            ? "Soumettre pour révision"
+                            : "إرسال المنتج للمراجعة"}
                     </button>
                   </form>
                 )}
 
                 {products.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-8 text-center text-sm text-ink-muted">
-                    لا توجد منتجات مضافة بعد. اضغط على «إضافة منتج» للبدء.
+                    {isFr
+                      ? "Aucun produit ajouté pour le moment. Appuyez sur « Ajouter un produit » pour commencer."
+                      : "لا توجد منتجات مضافة بعد. اضغط على «إضافة منتج» للبدء."}
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {products.map((product) => {
                       const meta = PRODUCT_STATUS_META[product.status];
                       const busy = busyProductId === product.id;
+                      const catLabel = localizeCategoryBySlug(
+                        product.category.slug,
+                        product.category.nameAr,
+                        locale
+                      );
                       return (
                         <div
                           key={product.id}
@@ -1011,13 +1216,13 @@ export function VendorDashboard() {
                                 <span
                                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
                                 >
-                                  {meta.label}
+                                  {getProductStatusLabel(product.status, locale)}
                                 </span>
                               </div>
                               <p className="mt-1 text-xs text-ink-muted">
-                                {product.category.nameAr} · {product.unitLabel} ·{" "}
+                                {catLabel} · {product.unitLabel} ·{" "}
                                 <strong className="text-ink">
-                                  {formatMad(product.priceMad)}
+                                  {formatMad(product.priceMad, locale)}
                                 </strong>
                               </p>
                             </div>
@@ -1028,7 +1233,7 @@ export function VendorDashboard() {
                               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-sand-50 px-3.5 text-xs font-semibold text-ink hover:border-clay hover:text-clay"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
-                              <span>تعديل البيانات</span>
+                              <span>{isFr ? "Modifier" : "تعديل البيانات"}</span>
                             </button>
                           </div>
 
@@ -1037,14 +1242,18 @@ export function VendorDashboard() {
                               htmlFor={`stock-${product.id}`}
                               className="text-xs font-medium text-ink-muted"
                             >
-                              المخزون المتوفر:
+                              {isFr
+                                ? "Stock disponible :"
+                                : "المخزون المتوفر:"}
                             </label>
                             <input
                               id={`stock-${product.id}`}
                               type="number"
                               min="0"
                               step="1"
-                              value={stockDrafts[product.id] ?? String(product.stock)}
+                              value={
+                                stockDrafts[product.id] ?? String(product.stock)
+                              }
                               onChange={(e) =>
                                 setStockDrafts((prev) => ({
                                   ...prev,
@@ -1059,10 +1268,18 @@ export function VendorDashboard() {
                               onClick={() => void handleQuickStockSave(product)}
                               className="inline-flex min-h-[40px] items-center rounded-full bg-olive px-4 text-xs font-semibold text-white hover:bg-ink disabled:opacity-60"
                             >
-                              {busy ? "جاري الحفظ..." : "حفظ المخزون"}
+                              {busy
+                                ? isFr
+                                  ? "Enregistrement..."
+                                  : "جاري الحفظ..."
+                                : isFr
+                                  ? "Enregistrer"
+                                  : "حفظ المخزون"}
                             </button>
                             <span className="text-[11px] text-ink-soft">
-                              تعديل المخزون لا يخفي المنتج المنشور.
+                              {isFr
+                                ? "Modifier le stock ne masque pas le produit publié."
+                                : "تعديل المخزون لا يخفي المنتج المنشور."}
                             </span>
                           </div>
                         </div>
@@ -1077,7 +1294,9 @@ export function VendorDashboard() {
               <div className="space-y-3">
                 {orders.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-8 text-center text-sm text-ink-muted">
-                    لا توجد طلبات مرتبطة بمتجرك حتى الآن.
+                    {isFr
+                      ? "Aucune commande associée à votre boutique pour le moment."
+                      : "لا توجد طلبات مرتبطة بمتجرك حتى الآن."}
                   </div>
                 ) : (
                   orders.map((order) => {
@@ -1090,7 +1309,7 @@ export function VendorDashboard() {
                     return (
                       <div
                         key={order.id}
-                        className="rounded-2xl border border-sand-200 bg-white p-4 space-y-3"
+                        className="space-y-3 rounded-2xl border border-sand-200 bg-white p-4"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
@@ -1103,19 +1322,24 @@ export function VendorDashboard() {
                               </p>
                               {order.isMultiVendor && (
                                 <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-                                  طلب مشترك — يُدار من الإدارة
+                                  {isFr
+                                    ? "Commande partagée — gérée par l'admin"
+                                    : "طلب مشترك — يُدار من الإدارة"}
                                 </span>
                               )}
                             </div>
                             <p className="mt-0.5 text-xs text-ink-muted">
                               {order.customerName} · {order.shippingCity} ·{" "}
-                              {formatDateShort(order.createdAt)}
+                              {formatDateShort(
+                                order.createdAt,
+                                localeMeta.intlLocale
+                              )}
                             </p>
                           </div>
                           <span
                             className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
                           >
-                            {meta.label}
+                            {getOrderStatusLabel(order.status, locale)}
                           </span>
                         </div>
 
@@ -1126,10 +1350,11 @@ export function VendorDashboard() {
                               className="flex items-center justify-between gap-2"
                             >
                               <span>
-                                {item.productTitle} × {item.quantity} ({item.unitLabel})
+                                {item.productTitle} × {item.quantity} (
+                                {item.unitLabel})
                               </span>
                               <span className="font-semibold text-ink">
-                                {formatMad(item.lineTotalMad)}
+                                {formatMad(item.lineTotalMad, locale)}
                               </span>
                             </li>
                           ))}
@@ -1137,15 +1362,17 @@ export function VendorDashboard() {
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="text-ink-muted">
-                            مجموع متجرك:{" "}
+                            {isFr ? "Total de votre boutique :" : "مجموع متجرك:"}{" "}
                             <strong className="text-ink">
-                              {formatMad(order.vendorSubtotalMad)}
+                              {formatMad(order.vendorSubtotalMad, locale)}
                             </strong>
                           </span>
 
                           {blockedMultiVendor ? (
                             <span className="text-[11px] font-medium text-amber-900">
-                              يُنسّق تحديث حالة هذا الطلب المشترك من طرف الإدارة فقط.
+                              {isFr
+                                ? "Le statut de cette commande partagée est géré uniquement par l'administration."
+                                : "يُنسّق تحديث حالة هذا الطلب المشترك من طرف الإدارة فقط."}
                             </span>
                           ) : (
                             <div className="flex flex-wrap gap-2">
@@ -1158,7 +1385,7 @@ export function VendorDashboard() {
                                   }
                                   className="inline-flex min-h-[40px] items-center rounded-full bg-ink px-4 text-xs font-semibold text-sand-50 hover:bg-clay disabled:opacity-60"
                                 >
-                                  بدء التجهيز
+                                  {isFr ? "Préparer" : "بدء التجهيز"}
                                 </button>
                               )}
                               {order.status === "PREPARING" && (
@@ -1170,7 +1397,7 @@ export function VendorDashboard() {
                                   }
                                   className="inline-flex min-h-[40px] items-center rounded-full bg-olive px-4 text-xs font-semibold text-white hover:bg-ink disabled:opacity-60"
                                 >
-                                  تأكيد الشحن
+                                  {isFr ? "Confirmer l'expédition" : "تأكيد الشحن"}
                                 </button>
                               )}
                             </div>
@@ -1185,13 +1412,14 @@ export function VendorDashboard() {
           </>
         )}
 
-      {/* نافذة تعديل بيانات المنتج */}
       {editingProduct && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 sm:items-center"
           role="dialog"
           aria-modal="true"
-          aria-label="تعديل بيانات المنتج"
+          aria-label={
+            isFr ? "Modifier le produit" : "تعديل بيانات المنتج"
+          }
         >
           <form
             onSubmit={handleSaveEdit}
@@ -1199,13 +1427,15 @@ export function VendorDashboard() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
-                تعديل «{editingProduct.title}»
+                {isFr
+                  ? `Modifier « ${editingProduct.title} »`
+                  : `تعديل «${editingProduct.title}»`}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingProduct(null)}
                 className="rounded-full p-1.5 text-ink-soft hover:bg-sand-100"
-                aria-label="إغلاق"
+                aria-label={isFr ? "Fermer" : "إغلاق"}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1213,8 +1443,9 @@ export function VendorDashboard() {
 
             {editingProduct.status === "PUBLISHED" && (
               <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-                تنبيه: تعديل السعر أو الوصف أو العنوان لمنتج منشور يعيده تلقائياً
-                إلى «بانتظار المراجعة» لحماية العملاء.
+                {isFr
+                  ? "Attention : modifier le prix, le titre ou la description d'un produit publié le remet automatiquement « En attente de révision »."
+                  : "تنبيه: تعديل السعر أو الوصف أو العنوان لمنتج منشور يعيده تلقائياً إلى «بانتظار المراجعة» لحماية العملاء."}
               </p>
             )}
 
@@ -1223,7 +1454,7 @@ export function VendorDashboard() {
               minLength={3}
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
-              placeholder="اسم المنتج"
+              placeholder={isFr ? "Nom du produit" : "اسم المنتج"}
               className="min-h-[44px] w-full rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
             />
             <input
@@ -1231,7 +1462,7 @@ export function VendorDashboard() {
               minLength={3}
               value={editSubtitle}
               onChange={(e) => setEditSubtitle(e.target.value)}
-              placeholder="وصف قصير"
+              placeholder={isFr ? "Sous-titre court" : "وصف قصير"}
               className="min-h-[44px] w-full rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
             />
             <div className="grid grid-cols-2 gap-2">
@@ -1242,14 +1473,14 @@ export function VendorDashboard() {
                 min="0.01"
                 value={editPriceMad}
                 onChange={(e) => setEditPriceMad(e.target.value)}
-                placeholder="السعر (MAD)"
+                placeholder={isFr ? "Prix (MAD)" : "السعر (MAD)"}
                 className="min-h-[44px] rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
               />
               <input
                 required
                 value={editUnitLabel}
                 onChange={(e) => setEditUnitLabel(e.target.value)}
-                placeholder="الوحدة"
+                placeholder={isFr ? "Unité" : "الوحدة"}
                 className="min-h-[44px] rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
               />
             </div>
@@ -1258,7 +1489,7 @@ export function VendorDashboard() {
               minLength={2}
               value={editOriginNote}
               onChange={(e) => setEditOriginNote(e.target.value)}
-              placeholder="المصدر / المنطقة"
+              placeholder={isFr ? "Origine / Région" : "المصدر / المنطقة"}
               className="min-h-[44px] w-full rounded-xl border border-sand-300 bg-sand-50 px-3 text-sm"
             />
             <textarea
@@ -1267,7 +1498,7 @@ export function VendorDashboard() {
               rows={3}
               value={editDescription}
               onChange={(e) => setEditDescription(e.target.value)}
-              placeholder="الوصف الكامل"
+              placeholder={isFr ? "Description complète" : "الوصف الكامل"}
               className="w-full rounded-xl border border-sand-300 bg-sand-50 p-3 text-sm"
             />
 
@@ -1277,14 +1508,20 @@ export function VendorDashboard() {
                 onClick={() => setEditingProduct(null)}
                 className="min-h-[42px] rounded-full border border-sand-300 px-4 text-xs font-semibold text-ink"
               >
-                إلغاء
+                {isFr ? "Annuler" : "إلغاء"}
               </button>
               <button
                 type="submit"
                 disabled={busyProductId === editingProduct.id}
                 className="min-h-[42px] rounded-full bg-ink px-5 text-xs font-semibold text-sand-50 hover:bg-clay disabled:opacity-60"
               >
-                {busyProductId === editingProduct.id ? "جاري الحفظ..." : "حفظ التعديلات"}
+                {busyProductId === editingProduct.id
+                  ? isFr
+                    ? "Enregistrement..."
+                    : "جاري الحفظ..."
+                  : isFr
+                    ? "Enregistrer"
+                    : "حفظ التعديلات"}
               </button>
             </div>
           </form>

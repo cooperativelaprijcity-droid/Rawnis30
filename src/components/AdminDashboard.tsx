@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
   ClipboardCheck,
@@ -21,7 +22,14 @@ import {
 } from "lucide-react";
 import { AdminOrdersPanel } from "@/components/AdminOrdersPanel";
 import { AdminProductsPanel } from "@/components/AdminProductsPanel";
-import { SAMPLE_CATEGORIES } from "@/modules/catalog/sample-data";
+import type { Locale } from "@/modules/i18n/config";
+import { useLocale } from "@/modules/i18n/locale-context";
+import {
+  getApplicationStatusMeta,
+  localizeCategoryBySlug,
+  localizeChecklistItem,
+  localizeRegion,
+} from "@/modules/i18n/onboarding-fr";
 import {
   FIELD_VERIFICATION_CHECKLIST,
   getChecklistProgress,
@@ -37,19 +45,18 @@ import {
   resetDemoOnboardingData,
   saveVendorApplications,
 } from "@/modules/vendor-onboarding/storage";
-import {
-  APPLICATION_STATUS_META,
-  type AdminAuditEntry,
-  type VendorApplication,
-  type VendorApplicationStatus,
+import type {
+  AdminAuditEntry,
+  VendorApplication,
+  VendorApplicationStatus,
 } from "@/modules/vendor-onboarding/types";
 
 type AdminTab = "applications" | "products" | "orders" | "checklist" | "audit";
 type StatusFilter = "ALL" | VendorApplicationStatus;
 
-function formatDateShort(iso: string): string {
+function formatDateShort(iso: string, intlLocale: string): string {
   try {
-    return new Intl.DateTimeFormat("ar-MA", {
+    return new Intl.DateTimeFormat(intlLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -61,19 +68,34 @@ function formatDateShort(iso: string): string {
   }
 }
 
-function buildChecklistCopyText(): string {
+function buildChecklistCopyText(locale: Locale): string {
+  const isFr = locale === "fr";
+  const header = isFr
+    ? "Liste de vérification terrain — Premières coopératives et artisans Rawnis30"
+    : "قائمة التحقق الميدانية — قبول أول تعاونيات وحرفيي Rawnis30";
   const lines = [
-    "قائمة التحقق الميدانية — قبول أول تعاونيات وحرفيي Rawnis30",
+    header,
     "--------------------------------------------------",
-    ...FIELD_VERIFICATION_CHECKLIST.map(
-      (item, index) =>
-        `[ ] ${index + 1}. ${item.label}${item.requiredForApproval ? " (إلزامي)" : " (مستحسن)"}\n    ${item.description}`
-    ),
+    ...FIELD_VERIFICATION_CHECKLIST.map((rawItem, index) => {
+      const item = localizeChecklistItem(rawItem, locale);
+      const reqTag = item.requiredForApproval
+        ? isFr
+          ? " (obligatoire)"
+          : " (إلزامي)"
+        : isFr
+          ? " (recommandé)"
+          : " (مستحسن)";
+      return `[ ] ${index + 1}. ${item.label}${reqTag}\n    ${item.description}`;
+    }),
   ];
   return lines.join("\n");
 }
 
 export function AdminDashboard() {
+  const { locale, dir, meta: localeMeta } = useLocale();
+  const isFr = locale === "fr";
+  const ForwardArrow = dir === "rtl" ? ArrowLeft : ArrowRight;
+
   const [activeTab, setActiveTab] = useState<AdminTab>("applications");
   const [applications, setApplications] = useState<VendorApplication[]>(
     SAMPLE_VENDOR_APPLICATIONS
@@ -83,7 +105,7 @@ export function AdminDashboard() {
   const [hydrated, setHydrated] = useState(false);
 
   const [dataSource, setDataSource] = useState<"demo" | "api">("demo");
-  const [authRequiredMessage, setAuthRequiredMessage] = useState<string | null>(
+  const [authRequiredStatus, setAuthRequiredStatus] = useState<401 | 403 | null>(
     null
   );
   const [savingApi, setSavingApi] = useState(false);
@@ -206,7 +228,7 @@ export function AdminDashboard() {
           ).map((entry) => ({
             id: entry.id,
             applicationId: entry.entityId,
-            storeName: storeNameById.get(entry.entityId) ?? "النظام",
+            storeName: storeNameById.get(entry.entityId) ?? "System",
             action: entry.action,
             fromStatus: entry.fromStatus ?? undefined,
             toStatus: entry.toStatus ?? undefined,
@@ -216,7 +238,7 @@ export function AdminDashboard() {
           }));
 
           setDataSource("api");
-          setAuthRequiredMessage(null);
+          setAuthRequiredStatus(null);
           setApplications(liveApps);
           setAuditLog(liveAudit);
           setSelectedId(liveApps[0]?.id ?? "");
@@ -226,11 +248,7 @@ export function AdminDashboard() {
         }
 
         if (storesRes.status === 401 || storesRes.status === 403) {
-          setAuthRequiredMessage(
-            storesRes.status === 401
-              ? "قاعدة البيانات مربوطة لكن الوصول لبيانات الإدارة الحقيقية يتطلب تسجيل الدخول بحساب Admin. نعرض الآن المعاينة التجريبية المحلية."
-              : "حسابك الحالي لا يملك صلاحية Admin لعرض الطلبات الحقيقية. نعرض الآن المعاينة التجريبية المحلية."
-          );
+          setAuthRequiredStatus(storesRes.status);
         }
       } catch {
         // نبقى في وضع العرض التجريبي المحلي عند عدم توفر الخادم
@@ -276,7 +294,7 @@ export function AdminDashboard() {
         (overviewBody.data?.recentAuditLogs ?? []).map((entry) => ({
           id: entry.id,
           applicationId: entry.entityId,
-          storeName: storeNameById.get(entry.entityId) ?? "النظام",
+          storeName: storeNameById.get(entry.entityId) ?? "System",
           action: entry.action,
           fromStatus: entry.fromStatus ?? undefined,
           toStatus: entry.toStatus ?? undefined,
@@ -326,6 +344,7 @@ export function AdminDashboard() {
         app.storeName.toLowerCase().includes(q) ||
         app.city.toLowerCase().includes(q) ||
         app.region.toLowerCase().includes(q) ||
+        localizeRegion(app.region, "fr").toLowerCase().includes(q) ||
         app.referenceCode.toLowerCase().includes(q)
       );
     });
@@ -361,18 +380,29 @@ export function AdminDashboard() {
           const err = (await res.json().catch(() => ({}))) as {
             error?: { message?: string };
           };
-          showFeedback(err.error?.message ?? "تعذر حفظ بند التحقق في الخادم.");
+          showFeedback(
+            err.error?.message ??
+              (isFr
+                ? "Impossible d'enregistrer cet élément de vérification."
+                : "تعذر حفظ بند التحقق في الخادم.")
+          );
           return;
         }
         const now = new Date().toISOString();
         const updatedApps = applications.map((app) =>
-          app.id === appId ? { ...app, checklist: nextChecklist, updatedAt: now } : app
+          app.id === appId
+            ? { ...app, checklist: nextChecklist, updatedAt: now }
+            : app
         );
         setApplications(updatedApps);
         void refreshLiveAudit(updatedApps);
         return;
       } catch {
-        showFeedback("تعذر الاتصال بالخادم لتحديث بند التحقق.");
+        showFeedback(
+          isFr
+            ? "Connexion au serveur impossible pour enregistrer la vérification."
+            : "تعذر الاتصال بالخادم لتحديث بند التحقق."
+        );
         return;
       } finally {
         setSavingApi(false);
@@ -380,14 +410,11 @@ export function AdminDashboard() {
     }
 
     const now = new Date().toISOString();
-    const updatedApps = applications.map((app) => {
-      if (app.id !== appId) return app;
-      return {
-        ...app,
-        checklist: nextChecklist,
-        updatedAt: now,
-      };
-    });
+    const updatedApps = applications.map((app) =>
+      app.id === appId
+        ? { ...app, checklist: nextChecklist, updatedAt: now }
+        : app
+    );
     setApplications(updatedApps);
     saveVendorApplications(updatedApps);
   };
@@ -407,7 +434,12 @@ export function AdminDashboard() {
           const err = (await res.json().catch(() => ({}))) as {
             error?: { message?: string };
           };
-          showFeedback(err.error?.message ?? "تعذر حفظ الملاحظة في الخادم.");
+          showFeedback(
+            err.error?.message ??
+              (isFr
+                ? "Impossible d'enregistrer la note sur le serveur."
+                : "تعذر حفظ الملاحظة في الخادم.")
+          );
           return;
         }
         const now = new Date().toISOString();
@@ -418,10 +450,18 @@ export function AdminDashboard() {
         );
         setApplications(updatedApps);
         void refreshLiveAudit(updatedApps);
-        showFeedback("تم حفظ ملاحظات المراجعة في قاعدة البيانات.");
+        showFeedback(
+          isFr
+            ? "Notes de révision enregistrées en base de données."
+            : "تم حفظ ملاحظات المراجعة في قاعدة البيانات."
+        );
         return;
       } catch {
-        showFeedback("تعذر الاتصال بالخادم لحفظ الملاحظة.");
+        showFeedback(
+          isFr
+            ? "Connexion au serveur impossible."
+            : "تعذر الاتصال بالخادم لحفظ الملاحظة."
+        );
         return;
       } finally {
         setSavingApi(false);
@@ -440,11 +480,17 @@ export function AdminDashboard() {
     const updatedAudit = appendAuditEntry({
       applicationId: selectedApp.id,
       storeName: selectedApp.storeName,
-      action: "تحديث ملاحظات المراجعة",
-      note: noteDraft.trim() || "تم مسح الملاحظة.",
+      action: isFr ? "Mise à jour des notes" : "تحديث ملاحظات المراجعة",
+      note:
+        noteDraft.trim() ||
+        (isFr ? "Note effacée." : "تم مسح الملاحظة."),
     });
     setAuditLog(updatedAudit);
-    showFeedback("تم حفظ ملاحظات المراجعة محلياً.");
+    showFeedback(
+      isFr
+        ? "Notes de révision enregistrées localement."
+        : "تم حفظ ملاحظات المراجعة محلياً."
+    );
   };
 
   const handleStatusChange = async (nextStatus: VendorApplicationStatus) => {
@@ -452,12 +498,14 @@ export function AdminDashboard() {
     const progress = getChecklistProgress(selectedApp.checklist);
     if (nextStatus === "APPROVED" && !progress.allRequiredDone) {
       showFeedback(
-        `لا يمكن اعتماد الموافقة الأولية قبل استكمال البنود الإلزامية (${progress.requiredCompleted}/${progress.requiredTotal}).`
+        isFr
+          ? `Impossible d'approuver avant de valider tous les points obligatoires (${progress.requiredCompleted}/${progress.requiredTotal}).`
+          : `لا يمكن اعتماد الموافقة الأولية قبل استكمال البنود الإلزامية (${progress.requiredCompleted}/${progress.requiredTotal}).`
       );
       return;
     }
 
-    const statusLabel = APPLICATION_STATUS_META[nextStatus].shortLabel;
+    const statusLabel = getApplicationStatusMeta(nextStatus, locale).shortLabel;
 
     if (dataSource === "api") {
       setSavingApi(true);
@@ -475,7 +523,12 @@ export function AdminDashboard() {
           const err = (await res.json().catch(() => ({}))) as {
             error?: { message?: string };
           };
-          showFeedback(err.error?.message ?? "تعذر تحديث حالة الطلب في الخادم.");
+          showFeedback(
+            err.error?.message ??
+              (isFr
+                ? "Impossible de mettre à jour le statut sur le serveur."
+                : "تعذر تحديث حالة الطلب في الخادم.")
+          );
           return;
         }
         const now = new Date().toISOString();
@@ -491,10 +544,18 @@ export function AdminDashboard() {
         );
         setApplications(updatedApps);
         void refreshLiveAudit(updatedApps);
-        showFeedback(`تم حفظ القرار «${statusLabel}» في قاعدة البيانات.`);
+        showFeedback(
+          isFr
+            ? `Décision « ${statusLabel} » enregistrée en base de données.`
+            : `تم حفظ القرار «${statusLabel}» في قاعدة البيانات.`
+        );
         return;
       } catch {
-        showFeedback("تعذر الاتصال بالخادم لتحديث الحالة.");
+        showFeedback(
+          isFr
+            ? "Connexion au serveur impossible."
+            : "تعذر الاتصال بالخادم لتحديث الحالة."
+        );
         return;
       } finally {
         setSavingApi(false);
@@ -519,15 +580,23 @@ export function AdminDashboard() {
     const updatedAudit = appendAuditEntry({
       applicationId: selectedApp.id,
       storeName: selectedApp.storeName,
-      action: `تغيير الحالة إلى «${statusLabel}»`,
+      action: isFr
+        ? `Statut changé en « ${statusLabel} »`
+        : `تغيير الحالة إلى «${statusLabel}»`,
       fromStatus: previousStatus,
       toStatus: nextStatus,
       note:
         noteDraft.trim() ||
-        `تحديث حالة الطلب عبر لوحة المراجعة (${progress.completed}/${progress.total} بنود مكتملة).`,
+        (isFr
+          ? `Mise à jour du statut via la modération (${progress.completed}/${progress.total} points validés).`
+          : `تحديث حالة الطلب عبر لوحة المراجعة (${progress.completed}/${progress.total} بنود مكتملة).`),
     });
     setAuditLog(updatedAudit);
-    showFeedback(`تم تحديث حالة الطلب إلى «${statusLabel}».`);
+    showFeedback(
+      isFr
+        ? `Statut de la demande mis à jour : « ${statusLabel} ».`
+        : `تم تحديث حالة الطلب إلى «${statusLabel}».`
+    );
   };
 
   const handleResetDemo = () => {
@@ -539,13 +608,17 @@ export function AdminDashboard() {
     setNoteDraft(reset.applications[0]?.adminNotes ?? "");
     setStatusFilter("ALL");
     setSearchQuery("");
-    showFeedback("تمت إعادة ضبط البيانات التجريبية إلى الحالة الأولية.");
+    showFeedback(
+      isFr
+        ? "Données de démonstration réinitialisées."
+        : "تمت إعادة ضبط البيانات التجريبية إلى الحالة الأولية."
+    );
   };
 
   const handleCopyChecklist = async () => {
     if (typeof navigator === "undefined" || !navigator.clipboard) return;
     try {
-      await navigator.clipboard.writeText(buildChecklistCopyText());
+      await navigator.clipboard.writeText(buildChecklistCopyText(locale));
       setChecklistCopied(true);
       setTimeout(() => setChecklistCopied(false), 2500);
     } catch {
@@ -554,27 +627,59 @@ export function AdminDashboard() {
   };
 
   const selectedCategoryName = selectedApp
-    ? SAMPLE_CATEGORIES.find((c) => c.slug === selectedApp.primaryCategorySlug)
-        ?.nameAr ?? selectedApp.primaryCategorySlug
+    ? localizeCategoryBySlug(
+        selectedApp.primaryCategorySlug,
+        selectedApp.primaryCategorySlug,
+        locale
+      )
     : "";
   const selectedProgress = selectedApp
     ? getChecklistProgress(selectedApp.checklist)
     : null;
 
+  const authRequiredText =
+    authRequiredStatus === 401
+      ? isFr
+        ? "La base de données est connectée, mais l'accès aux vraies données admin nécessite une connexion ADMIN. Aperçu local affiché."
+        : "قاعدة البيانات مربوطة لكن الوصول لبيانات الإدارة الحقيقية يتطلب تسجيل الدخول بحساب Admin. نعرض الآن المعاينة التجريبية المحلية."
+      : authRequiredStatus === 403
+        ? isFr
+          ? "Votre compte actuel ne dispose pas des droits Admin. Aperçu local affiché."
+          : "حسابك الحالي لا يملك صلاحية Admin لعرض الطلبات الحقيقية. نعرض الآن المعاينة التجريبية المحلية."
+        : null;
+
   return (
     <div className="space-y-6">
-      {/* تنبيه حالة الاتصال: قاعدة بيانات حية أم مصادقة مطلوبة أم وضع تجريبي */}
       {dataSource === "api" ? (
         <div className="rounded-2xl border border-olive/30 bg-olive-light p-4 text-olive">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
             <div className="space-y-1 text-sm leading-relaxed">
               <p className="font-bold">
-                متصل بقاعدة البيانات <span dir="ltr">PostgreSQL</span> (حفظ فعلي)
+                {isFr ? (
+                  <>
+                    Connecté à <span dir="ltr">PostgreSQL</span> (enregistrement réel)
+                  </>
+                ) : (
+                  <>
+                    متصل بقاعدة البيانات <span dir="ltr">PostgreSQL</span> (حفظ فعلي)
+                  </>
+                )}
               </p>
               <p className="text-xs sm:text-sm">
-                جميع التعديلات وقرارات الموافقة تُحفظ في الخادم وتسجّل في جدول{" "}
-                <span dir="ltr">AuditLog</span> مع حماية <span dir="ltr">RBAC</span>.
+                {isFr ? (
+                  <>
+                    Toutes les modifications et approbations sont enregistrées sur le
+                    serveur et journalisées dans <span dir="ltr">AuditLog</span> avec
+                    contrôle <span dir="ltr">RBAC</span>.
+                  </>
+                ) : (
+                  <>
+                    جميع التعديلات وقرارات الموافقة تُحفظ في الخادم وتسجّل في جدول{" "}
+                    <span dir="ltr">AuditLog</span> مع حماية{" "}
+                    <span dir="ltr">RBAC</span>.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -586,21 +691,35 @@ export function AdminDashboard() {
               <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
               <div className="space-y-1 text-sm leading-relaxed">
                 <p className="font-bold">
-                  {authRequiredMessage
-                    ? "تسجيل دخول Admin مطلوب للبيانات الحقيقية"
-                    : "وضع العرض التجريبي فقط — قاعدة البيانات غير مربوطة بعد"}
+                  {authRequiredText
+                    ? isFr
+                      ? "Connexion Admin requise pour les données réelles"
+                      : "تسجيل دخول Admin مطلوب للبيانات الحقيقية"
+                    : isFr
+                      ? "Mode démonstration uniquement — base de données non connectée"
+                      : "وضع العرض التجريبي فقط — قاعدة البيانات غير مربوطة بعد"}
                 </p>
                 <p className="text-amber-900">
-                  {authRequiredMessage ?? (
-                    <>
-                      جميع التعديلات تُحفظ مؤقتاً داخل متصفحك (
-                      <span dir="ltr">localStorage</span>). فور ربط{" "}
-                      <span dir="ltr">DATABASE_URL</span> و
-                      <span dir="ltr">AUTH_SECRET</span> وتسجيل الدخول بحساب{" "}
-                      <span dir="ltr">ADMIN</span> ستعمل اللوحة مباشرة على{" "}
-                      <span dir="ltr">PostgreSQL</span>.
-                    </>
-                  )}
+                  {authRequiredText ??
+                    (isFr ? (
+                      <>
+                        Toutes les modifications sont enregistrées temporairement dans
+                        votre navigateur (<span dir="ltr">localStorage</span>). Dès
+                        que <span dir="ltr">DATABASE_URL</span> et{" "}
+                        <span dir="ltr">AUTH_SECRET</span> sont configurés avec un
+                        compte <span dir="ltr">ADMIN</span>, ce tableau utilisera{" "}
+                        <span dir="ltr">PostgreSQL</span>.
+                      </>
+                    ) : (
+                      <>
+                        جميع التعديلات تُحفظ مؤقتاً داخل متصفحك (
+                        <span dir="ltr">localStorage</span>). فور ربط{" "}
+                        <span dir="ltr">DATABASE_URL</span> و
+                        <span dir="ltr">AUTH_SECRET</span> وتسجيل الدخول بحساب{" "}
+                        <span dir="ltr">ADMIN</span> ستعمل اللوحة مباشرة على{" "}
+                        <span dir="ltr">PostgreSQL</span>.
+                      </>
+                    ))}
                 </p>
               </div>
             </div>
@@ -609,7 +728,7 @@ export function AdminDashboard() {
               href="/login"
               className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full bg-ink px-4 text-xs font-semibold text-sand-50 hover:bg-clay"
             >
-              تسجيل الدخول
+              {isFr ? "Se connecter" : "تسجيل الدخول"}
             </Link>
           </div>
         </div>
@@ -618,14 +737,26 @@ export function AdminDashboard() {
       {/* إحصائيات مختصرة */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: "إجمالي الطلبات", value: counts.total, tone: "text-ink" },
           {
-            label: "جديد / قيد المراجعة",
+            label: isFr ? "Total demandes" : "إجمالي الطلبات",
+            value: counts.total,
+            tone: "text-ink",
+          },
+          {
+            label: isFr ? "Nouveau / En révision" : "جديد / قيد المراجعة",
             value: counts.PENDING + counts.IN_REVIEW,
             tone: "text-clay-dark",
           },
-          { label: "يحتاج توضيح", value: counts.NEEDS_INFO, tone: "text-amber-800" },
-          { label: "مقبول أولياً", value: counts.APPROVED, tone: "text-olive" },
+          {
+            label: isFr ? "À compléter" : "يحتاج توضيح",
+            value: counts.NEEDS_INFO,
+            tone: "text-amber-800",
+          },
+          {
+            label: isFr ? "Pré-approuvés" : "مقبول أولياً",
+            value: counts.APPROVED,
+            tone: "text-olive",
+          },
         ].map((stat) => (
           <div
             key={stat.label}
@@ -641,33 +772,39 @@ export function AdminDashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
-          aria-label="أقسام لوحة الإدارة"
+          aria-label={
+            isFr ? "Sections de l'administration" : "أقسام لوحة الإدارة"
+          }
           className="no-scrollbar flex max-w-full items-center gap-2 overflow-x-auto pb-1"
         >
           {[
             {
               id: "applications" as const,
-              label: `طلبات البائعين (${counts.total})`,
+              label: isFr
+                ? `Demandes vendeurs (${counts.total})`
+                : `طلبات البائعين (${counts.total})`,
               icon: Store,
             },
             {
               id: "products" as const,
-              label: "مراجعة المنتجات",
+              label: isFr ? "Revue produits" : "مراجعة المنتجات",
               icon: Package,
             },
             {
               id: "orders" as const,
-              label: "الطلبات (COD)",
+              label: isFr ? "Commandes (COD)" : "الطلبات (COD)",
               icon: ClipboardList,
             },
             {
               id: "checklist" as const,
-              label: "قائمة التحقق الميدانية",
+              label: isFr ? "Liste terrain" : "قائمة التحقق الميدانية",
               icon: ClipboardCheck,
             },
             {
               id: "audit" as const,
-              label: `سجل العمليات (${auditLog.length})`,
+              label: isFr
+                ? `Journal (${auditLog.length})`
+                : `سجل العمليات (${auditLog.length})`,
               icon: History,
             },
           ].map((tab) => {
@@ -701,7 +838,11 @@ export function AdminDashboard() {
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-3.5 text-xs font-medium text-ink-muted transition-colors hover:border-sand-300 hover:text-ink"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>إعادة ضبط البيانات التجريبية</span>
+            <span>
+              {isFr
+                ? "Réinitialiser la démo"
+                : "إعادة ضبط البيانات التجريبية"}
+            </span>
           </button>
         )}
       </div>
@@ -717,15 +858,17 @@ export function AdminDashboard() {
       )}
 
       {!hydrated && (
-        <p className="text-xs text-ink-soft">جاري تحميل بيانات المراجعة المحلية...</p>
+        <p className="text-xs text-ink-soft">
+          {isFr
+            ? "Chargement des données de modération..."
+            : "جاري تحميل بيانات المراجعة المحلية..."}
+        </p>
       )}
 
-      {/* تبويب طلبات البائعين */}
       {activeTab === "applications" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* قائمة الطلبات */}
           <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-sand-200 bg-white p-4 space-y-3">
+            <div className="space-y-3 rounded-2xl border border-sand-200 bg-white p-4">
               <div className="relative">
                 <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" />
                 <input
@@ -733,7 +876,11 @@ export function AdminDashboard() {
                   id="admin-search-input"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="ابحث بالاسم، المدينة أو الرقم المرجعي..."
+                  placeholder={
+                    isFr
+                      ? "Rechercher par nom, ville ou référence..."
+                      : "ابحث بالاسم، المدينة أو الرقم المرجعي..."
+                  }
                   className="min-h-[44px] w-full rounded-xl border border-sand-200 bg-sand-50 pe-3 ps-10 text-sm text-ink placeholder:text-ink-soft focus:border-clay focus:bg-white focus:outline-none"
                 />
               </div>
@@ -741,12 +888,31 @@ export function AdminDashboard() {
               <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
                 {(
                   [
-                    { key: "ALL", label: "الكل" },
-                    { key: "PENDING", label: "جديد" },
-                    { key: "IN_REVIEW", label: "قيد المراجعة" },
-                    { key: "NEEDS_INFO", label: "توضيح" },
-                    { key: "APPROVED", label: "مقبول" },
-                    { key: "REJECTED", label: "مرفوض" },
+                    { key: "ALL", label: isFr ? "Tous" : "الكل" },
+                    {
+                      key: "PENDING",
+                      label: getApplicationStatusMeta("PENDING", locale).shortLabel,
+                    },
+                    {
+                      key: "IN_REVIEW",
+                      label: getApplicationStatusMeta("IN_REVIEW", locale)
+                        .shortLabel,
+                    },
+                    {
+                      key: "NEEDS_INFO",
+                      label: getApplicationStatusMeta("NEEDS_INFO", locale)
+                        .shortLabel,
+                    },
+                    {
+                      key: "APPROVED",
+                      label: getApplicationStatusMeta("APPROVED", locale)
+                        .shortLabel,
+                    },
+                    {
+                      key: "REJECTED",
+                      label: getApplicationStatusMeta("REJECTED", locale)
+                        .shortLabel,
+                    },
                   ] as const
                 ).map((filter) => (
                   <button
@@ -767,12 +933,14 @@ export function AdminDashboard() {
 
             {filteredApplications.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-8 text-center text-sm text-ink-muted">
-                لا توجد طلبات مطابقة للبحث أو الفلتر الحالي.
+                {isFr
+                  ? "Aucune demande ne correspond à la recherche ou au filtre."
+                  : "لا توجد طلبات مطابقة للبحث أو الفلتر الحالي."}
               </div>
             ) : (
               <div className="space-y-2.5">
                 {filteredApplications.map((app) => {
-                  const meta = APPLICATION_STATUS_META[app.status];
+                  const meta = getApplicationStatusMeta(app.status, locale);
                   const prog = getChecklistProgress(app.checklist);
                   const active = app.id === selectedId;
                   return (
@@ -792,7 +960,7 @@ export function AdminDashboard() {
                           <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-muted">
                             <MapPin className="h-3.5 w-3.5" />
                             <span>
-                              {app.city} · {app.region}
+                              {app.city} · {localizeRegion(app.region, locale)}
                             </span>
                           </p>
                         </div>
@@ -808,7 +976,8 @@ export function AdminDashboard() {
                           {app.referenceCode}
                         </span>
                         <span>
-                          التحقق: {prog.completed}/{prog.total}
+                          {isFr ? "Vérif. :" : "التحقق:"} {prog.completed}/
+                          {prog.total}
                         </span>
                       </div>
                     </button>
@@ -821,16 +990,21 @@ export function AdminDashboard() {
               href="/vendor"
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-sand-300 bg-sand-100/70 px-4 text-sm font-medium text-ink transition-colors hover:bg-sand-100"
             >
-              <span>تجربة إضافة طلب من نموذج البائع (/vendor)</span>
-              <ArrowLeft className="h-4 w-4" />
+              <span>
+                {isFr
+                  ? "Tester l'ajout via le formulaire vendeur (/vendor)"
+                  : "تجربة إضافة طلب من نموذج البائع (/vendor)"}
+              </span>
+              <ForwardArrow className="h-4 w-4" />
             </Link>
           </div>
 
-          {/* تفاصيل الطلب المحدد */}
           <div className="lg:col-span-7">
             {!selectedApp || !selectedProgress ? (
               <div className="rounded-3xl border border-sand-200 bg-white p-8 text-center text-sm text-ink-muted">
-                اختر طلباً من القائمة لعرض تفاصيله وقائمة التحقق الميدانية.
+                {isFr
+                  ? "Sélectionnez une demande dans la liste pour afficher ses détails et la vérification terrain."
+                  : "اختر طلباً من القائمة لعرض تفاصيله وقائمة التحقق الميدانية."}
               </div>
             ) : (
               <article className="space-y-6 rounded-3xl border border-sand-200 bg-white p-5 shadow-soft sm:p-6">
@@ -847,12 +1021,12 @@ export function AdminDashboard() {
                         {selectedApp.kind === "COOPERATIVE" ? (
                           <>
                             <Users className="h-3 w-3" />
-                            تعاونية
+                            {isFr ? "Coopérative" : "تعاونية"}
                           </>
                         ) : (
                           <>
                             <Store className="h-3 w-3" />
-                            حرفي مستقل
+                            {isFr ? "Artisan indépendant" : "حرفي مستقل"}
                           </>
                         )}
                       </span>
@@ -861,80 +1035,114 @@ export function AdminDashboard() {
                       {selectedApp.storeName}
                     </h2>
                     <p className="text-xs text-ink-soft">
-                      تاريخ الإنشاء: {formatDateShort(selectedApp.createdAt)}
+                      {isFr ? "Créée le :" : "تاريخ الإنشاء:"}{" "}
+                      {formatDateShort(
+                        selectedApp.createdAt,
+                        localeMeta.intlLocale
+                      )}
                     </p>
                   </div>
 
                   <span
                     className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-                      APPLICATION_STATUS_META[selectedApp.status].badgeClass
+                      getApplicationStatusMeta(selectedApp.status, locale)
+                        .badgeClass
                     }`}
                   >
-                    {APPLICATION_STATUS_META[selectedApp.status].label}
+                    {
+                      getApplicationStatusMeta(selectedApp.status, locale)
+                        .label
+                    }
                   </span>
                 </div>
 
-                {/* معلومات أساسية */}
                 <dl className="grid grid-cols-1 gap-3 rounded-2xl bg-sand-50 p-4 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-xs text-ink-soft">المسؤول</dt>
+                    <dt className="text-xs text-ink-soft">
+                      {isFr ? "Responsable" : "المسؤول"}
+                    </dt>
                     <dd className="font-semibold text-ink">
                       {selectedApp.contactName}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-ink-soft">رقم واتساب (تجريبي)</dt>
-                    <dd dir="ltr" className="text-start font-mono font-semibold text-ink">
+                    <dt className="text-xs text-ink-soft">
+                      {isFr
+                        ? "Numéro WhatsApp (démo)"
+                        : "رقم واتساب (تجريبي)"}
+                    </dt>
+                    <dd
+                      dir="ltr"
+                      className="text-start font-mono font-semibold text-ink"
+                    >
                       {selectedApp.whatsappPhone}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-ink-soft">المدينة والجهة</dt>
+                    <dt className="text-xs text-ink-soft">
+                      {isFr ? "Ville et région" : "المدينة والجهة"}
+                    </dt>
                     <dd className="font-medium text-ink">
-                      {selectedApp.city} — {selectedApp.region}
+                      {selectedApp.city} —{" "}
+                      {localizeRegion(selectedApp.region, locale)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-ink-soft">التصنيف الأساسي</dt>
+                    <dt className="text-xs text-ink-soft">
+                      {isFr ? "Catégorie principale" : "التصنيف الأساسي"}
+                    </dt>
                     <dd className="font-medium text-ink">
                       {selectedCategoryName}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-ink-soft">عدد المنتجات التقريبي</dt>
+                    <dt className="text-xs text-ink-soft">
+                      {isFr ? "Nombre estimé de produits" : "عدد المنتجات التقريبي"}
+                    </dt>
                     <dd className="font-medium text-ink">
-                      {selectedApp.productCountEstimate} منتج
+                      {selectedApp.productCountEstimate}{" "}
+                      {isFr ? "produits" : "منتج"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-ink-soft">نطاق الأسعار</dt>
+                    <dt className="text-xs text-ink-soft">
+                      {isFr ? "Fourchette de prix" : "نطاق الأسعار"}
+                    </dt>
                     <dd className="font-medium text-ink">
-                      {selectedApp.priceRangeNote || "غير محدد بعد"}
+                      {selectedApp.priceRangeNote ||
+                        (isFr ? "Non précisé" : "غير محدد بعد")}
                     </dd>
                   </div>
                 </dl>
 
                 <div className="space-y-1.5 text-sm">
-                  <h3 className="font-bold text-ink">نبذة عن المنتجات والقصة</h3>
+                  <h3 className="font-bold text-ink">
+                    {isFr
+                      ? "Présentation des produits et histoire"
+                      : "نبذة عن المنتجات والقصة"}
+                  </h3>
                   <p className="leading-relaxed text-ink-muted">
                     {selectedApp.story}
                   </p>
                 </div>
 
-                {/* قائمة التحقق التفاعلية */}
                 <div className="space-y-3 border-t border-sand-200 pt-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-base font-bold text-ink">
-                      التحقق الميداني لهذا الطلب
+                      {isFr
+                        ? "Vérification terrain pour cette demande"
+                        : "التحقق الميداني لهذا الطلب"}
                     </h3>
                     <span className="rounded-full bg-sand-100 px-3 py-1 text-xs font-semibold text-ink">
-                      البنود الإلزامية: {selectedProgress.requiredCompleted}/
+                      {isFr ? "Points obligatoires :" : "البنود الإلزامية:"}{" "}
+                      {selectedProgress.requiredCompleted}/
                       {selectedProgress.requiredTotal}
                     </span>
                   </div>
 
                   <div className="space-y-2">
-                    {FIELD_VERIFICATION_CHECKLIST.map((item) => {
+                    {FIELD_VERIFICATION_CHECKLIST.map((rawItem) => {
+                      const item = localizeChecklistItem(rawItem, locale);
                       const checked = Boolean(selectedApp.checklist[item.id]);
                       return (
                         <label
@@ -958,11 +1166,12 @@ export function AdminDashboard() {
                               <span>{item.label}</span>
                               {item.requiredForApproval ? (
                                 <span className="rounded bg-clay-light px-1.5 py-0.5 text-[10px] font-semibold text-clay-dark">
-                                  إلزامي
+                                  {isFr ? "Obligatoire" : "إلزامي"}
                                 </span>
                               ) : (
                                 <span className="rounded bg-sand-200/80 px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
-                                  {item.phaseNote ?? "اختياري"}
+                                  {item.phaseNote ??
+                                    (isFr ? "Optionnel" : "اختياري")}
                                 </span>
                               )}
                             </p>
@@ -979,28 +1188,33 @@ export function AdminDashboard() {
                     <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                       <span>
-                        أكمل جميع البنود الإلزامية ({selectedProgress.requiredCompleted}
-                        /{selectedProgress.requiredTotal}) قبل تفعيل «موافقة أولية»
-                        لحماية جودة السوق ومصداقيته.
+                        {isFr
+                          ? `Complétez tous les points obligatoires (${selectedProgress.requiredCompleted}/${selectedProgress.requiredTotal}) avant d'activer « Pré-approuvé » pour garantir la qualité du marché.`
+                          : `أكمل جميع البنود الإلزامية (${selectedProgress.requiredCompleted}/${selectedProgress.requiredTotal}) قبل تفعيل «موافقة أولية» لحماية جودة السوق ومصداقيته.`}
                       </span>
                     </div>
                   )}
                 </div>
 
-                {/* ملاحظات الإدارة وأزرار القرار */}
                 <div className="space-y-3 border-t border-sand-200 pt-5">
                   <label
                     htmlFor="admin-decision-notes"
                     className="block text-sm font-bold text-ink"
                   >
-                    ملاحظات المراجعة الداخلية
+                    {isFr
+                      ? "Notes de révision interne"
+                      : "ملاحظات المراجعة الداخلية"}
                   </label>
                   <textarea
                     id="admin-decision-notes"
                     rows={3}
                     value={noteDraft}
                     onChange={(e) => setNoteDraft(e.target.value)}
-                    placeholder="سجل ملاحظات الاتصال عبر واتساب، حالة الصور، أو ما ينقص لإتمام القبول..."
+                    placeholder={
+                      isFr
+                        ? "Notez vos échanges WhatsApp, la qualité des photos ou les éléments manquants..."
+                        : "سجل ملاحظات الاتصال عبر واتساب، حالة الصور، أو ما ينقص لإتمام القبول..."
+                    }
                     className="w-full rounded-xl border border-sand-300 bg-sand-50/50 p-3 text-sm leading-relaxed text-ink focus:border-clay focus:bg-white focus:outline-none"
                   />
 
@@ -1015,7 +1229,7 @@ export function AdminDashboard() {
                           : "cursor-not-allowed bg-sand-200 text-ink-soft"
                       }`}
                     >
-                      موافقة أولية
+                      {isFr ? "Pré-approuver" : "موافقة أولية"}
                     </button>
 
                     <button
@@ -1024,7 +1238,7 @@ export function AdminDashboard() {
                       onClick={() => void handleStatusChange("IN_REVIEW")}
                       className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-clay/40 bg-clay-light px-4 text-sm font-semibold text-clay-dark transition-colors hover:bg-clay hover:text-white disabled:opacity-60"
                     >
-                      قيد المراجعة
+                      {isFr ? "En révision" : "قيد المراجعة"}
                     </button>
 
                     <button
@@ -1033,7 +1247,7 @@ export function AdminDashboard() {
                       onClick={() => void handleStatusChange("NEEDS_INFO")}
                       className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-amber-300 bg-amber-50 px-4 text-sm font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-60"
                     >
-                      طلب توضيح
+                      {isFr ? "Demander des précisions" : "طلب توضيح"}
                     </button>
 
                     <button
@@ -1042,7 +1256,7 @@ export function AdminDashboard() {
                       onClick={() => void handleStatusChange("REJECTED")}
                       className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-800 transition-colors hover:bg-red-100 disabled:opacity-60"
                     >
-                      رفض حالياً
+                      {isFr ? "Refuser" : "رفض حالياً"}
                     </button>
 
                     <button
@@ -1051,7 +1265,7 @@ export function AdminDashboard() {
                       onClick={() => void handleSaveNoteOnly()}
                       className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-sand-300 bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-sand-100 disabled:opacity-60"
                     >
-                      حفظ الملاحظة فقط
+                      {isFr ? "Enregistrer la note" : "حفظ الملاحظة فقط"}
                     </button>
                   </div>
 
@@ -1072,22 +1286,36 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* تبويب قائمة التحقق الميدانية القابلة للنسخ */}
       {activeTab === "checklist" && (
         <section className="rounded-3xl border border-sand-200 bg-white p-5 shadow-soft sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-sand-200 pb-5">
             <div className="space-y-1.5">
               <h2 className="text-xl font-bold text-ink">
-                قائمة التحقق الميدانية لأول 5 إلى 10 تعاونيات
+                {isFr
+                  ? "Liste de vérification terrain pour les 5 à 10 premières coopératives"
+                  : "قائمة التحقق الميدانية لأول 5 إلى 10 تعاونيات"}
               </h2>
               <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
-                استخدم هذه القائمة أثناء زياراتك أو تواصلك عبر واتساب مع أول
-                البائعين للتأكد من الجاهزية قبل نشر أي منتج. النسخة المفصلة
-                موجودة داخل{" "}
-                <span dir="ltr" className="font-mono text-xs">
-                  company-brain/operations/cooperative-onboarding-checklist.md
-                </span>
-                .
+                {isFr ? (
+                  <>
+                    Utilisez cette liste lors de vos visites ou échanges WhatsApp
+                    avant toute publication. Version détaillée dans{" "}
+                    <span dir="ltr" className="font-mono text-xs">
+                      company-brain/operations/cooperative-onboarding-checklist.md
+                    </span>
+                    .
+                  </>
+                ) : (
+                  <>
+                    استخدم هذه القائمة أثناء زياراتك أو تواصلك عبر واتساب مع أول
+                    البائعين للتأكد من الجاهزية قبل نشر أي منتج. النسخة المفصلة
+                    موجودة داخل{" "}
+                    <span dir="ltr" className="font-mono text-xs">
+                      company-brain/operations/cooperative-onboarding-checklist.md
+                    </span>
+                    .
+                  </>
+                )}
               </p>
             </div>
 
@@ -1099,50 +1327,58 @@ export function AdminDashboard() {
               {checklistCopied ? (
                 <>
                   <Check className="h-4 w-4" />
-                  <span>تم نسخ القائمة</span>
+                  <span>{isFr ? "Liste copiée" : "تم نسخ القائمة"}</span>
                 </>
               ) : (
                 <>
                   <Copy className="h-4 w-4" />
-                  <span>نسخ القائمة لهاتفك</span>
+                  <span>
+                    {isFr ? "Copier la liste" : "نسخ القائمة لهاتفك"}
+                  </span>
                 </>
               )}
             </button>
           </div>
 
           <ol className="mt-6 space-y-3">
-            {FIELD_VERIFICATION_CHECKLIST.map((item, idx) => (
-              <li
-                key={item.id}
-                className="flex items-start gap-3.5 rounded-2xl border border-sand-200 bg-sand-50/70 p-4"
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-clay border border-sand-200">
-                  {idx + 1}
-                </span>
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-ink">{item.label}</h3>
-                    {item.requiredForApproval ? (
-                      <span className="rounded-full bg-clay-light px-2 py-0.5 text-[10px] font-semibold text-clay-dark">
-                        إلزامي قبل النشر
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-sand-200 px-2 py-0.5 text-[10px] font-medium text-ink-muted">
-                        {item.phaseNote ?? "مستحسن"}
-                      </span>
-                    )}
+            {FIELD_VERIFICATION_CHECKLIST.map((rawItem, idx) => {
+              const item = localizeChecklistItem(rawItem, locale);
+              return (
+                <li
+                  key={item.id}
+                  className="flex items-start gap-3.5 rounded-2xl border border-sand-200 bg-sand-50/70 p-4"
+                >
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-sand-200 bg-white text-xs font-bold text-clay">
+                    {idx + 1}
+                  </span>
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-ink">
+                        {item.label}
+                      </h3>
+                      {item.requiredForApproval ? (
+                        <span className="rounded-full bg-clay-light px-2 py-0.5 text-[10px] font-semibold text-clay-dark">
+                          {isFr
+                            ? "Obligatoire avant publication"
+                            : "إلزامي قبل النشر"}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-sand-200 px-2 py-0.5 text-[10px] font-medium text-ink-muted">
+                          {item.phaseNote ?? (isFr ? "Recommandé" : "مستحسن")}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm leading-relaxed text-ink-muted">
+                      {item.description}
+                    </p>
                   </div>
-                  <p className="text-sm leading-relaxed text-ink-muted">
-                    {item.description}
-                  </p>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ol>
         </section>
       )}
 
-      {/* تبويب مراجعة المنتجات */}
       {activeTab === "products" && (
         <AdminProductsPanel
           dataSource={dataSource}
@@ -1150,7 +1386,6 @@ export function AdminDashboard() {
         />
       )}
 
-      {/* تبويب الطلبات (COD) */}
       {activeTab === "orders" && (
         <AdminOrdersPanel
           dataSource={dataSource}
@@ -1158,20 +1393,44 @@ export function AdminDashboard() {
         />
       )}
 
-      {/* تبويب سجل العمليات */}
       {activeTab === "audit" && (
         <section className="rounded-3xl border border-sand-200 bg-white p-5 shadow-soft sm:p-8">
           <div className="mb-5 space-y-1 border-b border-sand-200 pb-4">
             <h2 className="text-xl font-bold text-ink">
-              سجل العمليات الإدارية (<span dir="ltr">AuditLog</span>
-              {dataSource === "api" ? " الحي" : " تجريبي"})
+              {isFr ? (
+                <>
+                  Journal des opérations administratives (
+                  <span dir="ltr">AuditLog</span>
+                  {dataSource === "api" ? " en direct" : " démo"})
+                </>
+              ) : (
+                <>
+                  سجل العمليات الإدارية (<span dir="ltr">AuditLog</span>
+                  {dataSource === "api" ? " الحي" : " تجريبي"})
+                </>
+              )}
             </h2>
             <p className="text-sm text-ink-muted">
               {dataSource === "api" ? (
+                isFr ? (
+                  <>
+                    Affiche les 20 dernières actions enregistrées dans la table{" "}
+                    <span dir="ltr">AuditLog</span> de{" "}
+                    <span dir="ltr">PostgreSQL</span>.
+                  </>
+                ) : (
+                  <>
+                    يعرض أحدث 20 عملية مسجلة فعلياً داخل جدول{" "}
+                    <span dir="ltr">AuditLog</span> في{" "}
+                    <span dir="ltr">PostgreSQL</span>.
+                  </>
+                )
+              ) : isFr ? (
                 <>
-                  يعرض أحدث 20 عملية مسجلة فعلياً داخل جدول{" "}
-                  <span dir="ltr">AuditLog</span> في{" "}
-                  <span dir="ltr">PostgreSQL</span>.
+                  Trace chaque modification locale en mode démo. Une fois{" "}
+                  <span dir="ltr">PostgreSQL</span> connecté avec un compte{" "}
+                  <span dir="ltr">ADMIN</span>, les données proviennent de{" "}
+                  <span dir="ltr">AuditLog</span>.
                 </>
               ) : (
                 <>
@@ -1186,7 +1445,9 @@ export function AdminDashboard() {
 
           {auditLog.length === 0 ? (
             <p className="py-8 text-center text-sm text-ink-muted">
-              لا توجد عمليات مسجلة بعد.
+              {isFr
+                ? "Aucune opération enregistrée pour le moment."
+                : "لا توجد عمليات مسجلة بعد."}
             </p>
           ) : (
             <ul className="space-y-3">
@@ -1198,7 +1459,7 @@ export function AdminDashboard() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-bold text-ink">{entry.action}</p>
                     <span className="text-xs text-ink-soft">
-                      {formatDateShort(entry.createdAt)}
+                      {formatDateShort(entry.createdAt, localeMeta.intlLocale)}
                     </span>
                   </div>
                   <p className="mt-1 text-xs font-medium text-clay-dark">

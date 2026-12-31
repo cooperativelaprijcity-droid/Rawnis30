@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   DEFAULT_LOCALE,
+  detectDeviceLocale,
   getOppositeLocale,
   isValidLocale,
   LOCALE_COOKIE_NAME,
@@ -35,22 +36,15 @@ function emitChange() {
   listeners.forEach((listener) => listener());
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === LOCALE_STORAGE_KEY) {
-      listener();
-    }
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", onStorage);
+function readStoredLocale(): Locale | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    if (isValidLocale(stored)) return stored;
+  } catch {
+    // قد يمنع التصفح الخاص الوصول إلى localStorage
   }
-  return () => {
-    listeners.delete(listener);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", onStorage);
-    }
-  };
+  return readCookieLocale();
 }
 
 function readCookieLocale(): Locale | null {
@@ -64,15 +58,39 @@ function readCookieLocale(): Locale | null {
   return isValidLocale(value) ? value : null;
 }
 
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === LOCALE_STORAGE_KEY) {
+      listener();
+    }
+  };
+  const onLanguageChange = () => {
+    if (!readStoredLocale()) {
+      listener();
+    }
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("languagechange", onLanguageChange);
+  }
+  return () => {
+    listeners.delete(listener);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("languagechange", onLanguageChange);
+    }
+  };
+}
+
 function getClientSnapshot(): Locale {
   if (typeof window === "undefined") return DEFAULT_LOCALE;
-  try {
-    const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (isValidLocale(stored)) return stored;
-  } catch {
-    // قد يمنع التصفح الخاص الوصول إلى localStorage
-  }
-  return readCookieLocale() ?? DEFAULT_LOCALE;
+  const saved = readStoredLocale();
+  if (saved) return saved;
+  const nav = window.navigator;
+  return detectDeviceLocale(
+    nav.languages && nav.languages.length > 0 ? nav.languages : nav.language
+  );
 }
 
 function getServerSnapshot(): Locale {

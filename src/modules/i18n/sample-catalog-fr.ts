@@ -1,4 +1,6 @@
+import { SAMPLE_PRODUCTS, SAMPLE_STORES } from "@/modules/catalog/sample-data";
 import type { Category, Product, Store } from "@/modules/catalog/types";
+import type { CartItem } from "@/modules/cart/cart-context";
 import type { Locale } from "./config";
 
 interface StoreFrTranslation {
@@ -122,4 +124,33 @@ export function localizeProduct(product: Product, locale: Locale): Product {
   const translated = DEMO_PRODUCTS_FR[product.slug];
   if (!translated) return product;
   return { ...product, ...translated };
+}
+
+/**
+ * ترجمة ثنائية الاتجاه (AR ↔ FR) لعناصر السلة التجريبية المحفوظة في localStorage
+ * حتى تتبدل اللغة فوراً عند تغيير لغة الجهاز أو الضغط على زر AR/FR.
+ */
+export function localizeCartItem(item: CartItem, locale: Locale): CartItem {
+  const sampleProduct = SAMPLE_PRODUCTS.find((p) => p.slug === item.slug);
+  if (!sampleProduct) return item;
+
+  if (locale === "fr") {
+    const frProduct = DEMO_PRODUCTS_FR[sampleProduct.slug];
+    const frStore = DEMO_STORES_FR[sampleProduct.storeSlug];
+    if (!frProduct) return item;
+    return {
+      ...item,
+      title: frProduct.title,
+      unitLabel: frProduct.unitLabel,
+      storeName: frStore?.name ?? item.storeName,
+    };
+  }
+
+  const arStore = SAMPLE_STORES.find((s) => s.slug === sampleProduct.storeSlug);
+  return {
+    ...item,
+    title: sampleProduct.title,
+    unitLabel: sampleProduct.unitLabel,
+    storeName: arStore?.name ?? item.storeName,
+  };
 }
