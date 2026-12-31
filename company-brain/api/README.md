@@ -23,6 +23,8 @@
 | | `GET /api/vendor/products` | منتجات البائع نفسه فقط | `Vendor` / `Admin` | منفّذ |
 | | `POST /api/vendor/products` | إضافة منتج جديد (`PENDING_REVIEW`) | `Vendor` (معتمد) / `Admin` | منفّذ |
 | | `PATCH /api/vendor/products/:id` | تعديل السعر أو المخزون أو الوصف | `Vendor` (مالك المنتج) / `Admin` | منفّذ |
+| | `GET /api/vendor/media/presign` | فحص جاهزية التخزين السحابي (`Cloudflare R2`) وحدود الصور | `Vendor` / `Admin` | منفّذ |
+| | `POST /api/vendor/media/presign` | توليد رابط رفع مباشر موقّع (`Presigned PUT`) إلى `R2` (`JPG/PNG/WebP` حتى `5MB` + `Rate Limit`) | `Vendor` (معتمد) / `Admin` | منفّذ (ينتظر مفاتيح البيئة) |
 | | `GET /api/vendor/orders` | طلبات متجر البائع فقط (عزل تام بين المتاجر) | `Vendor` / `Admin` | منفّذ |
 | | `PATCH /api/vendor/orders/:id/status` | تحديث حالة تحضير/شحن الطلب (طلب متجر واحد للبائع) | `Vendor` / `Admin` | منفّذ |
 | **الطلبات** | `GET /api/orders` | قائمة طلبات المستخدم المسجّل (عزل صارم بـ `customerId`) | مسجّل | منفّذ |

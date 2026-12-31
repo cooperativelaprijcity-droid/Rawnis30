@@ -311,3 +311,17 @@ export const adminProductUpdateSchema = z
     { message: "يجب تحديد الحالة الجديدة أو خيار الإبراز (featured) للتحديث." }
   );
 
+export const presignProductImageSchema = z.object({
+  storeId: z.string().trim().min(1, "معرّف المتجر مطلوب.").max(100),
+  contentType: z.enum(["image/jpeg", "image/png", "image/webp"], {
+    message: "نوع الصورة غير مدعوم. يُسمح فقط بصيغ JPG وPNG وWebP.",
+  }),
+  sizeBytes: z.coerce
+    .number()
+    .int("حجم الملف يجب أن يكون عدداً صحيحاً بالبايت.")
+    .min(1, "الملف فارغ أو غير صالح.")
+    .max(5 * 1024 * 1024, "حجم الصورة يجب أن لا يتجاوز 5 ميغابايت."),
+  fileName: z.string().trim().max(160).optional().default(""),
+});
+
+
