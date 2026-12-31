@@ -1,6 +1,6 @@
 # Rawnis30 — Company Brain & Digital Marketplace Platform
 
-> **الحالة الحالية:** المرحلة 1 — `MVP` (الواجهات ثنائية اللغة `AR/FR` + `/orders` + `/vendor/dashboard` + مراجعة المنتجات والطلبات في `/admin` + `API` + `Auth/RBAC` + `Rate Limiting` + `SEO/Manifest` + مسودات `/privacy` و`/terms` + `Prisma/Supabase Migrations & RLS` + `CI`)
+> **الحالة الحالية:** المرحلة 1 — `MVP` (الواجهات ثنائية اللغة `AR/FR` + `/orders` + `/vendor/dashboard` + وحدة رفع الصور `Cloudflare R2` الجاهزة برمجياً + مراجعة المنتجات والطلبات في `/admin` + `API` + `Auth/RBAC` + `Rate Limiting` + `SEO/Manifest` + مسودات `/privacy` و`/terms` + `Prisma/Supabase Migrations & RLS` + `CI`)
 > **الوضع القانوني الحالي:** مبادرة فردية (Individual / Solo Founder)
 > **الميزانية الحالية:** `0` درهم (الاعتماد على الخطط المجانية Free Tiers فقط)
 > **فئة الإطلاق الأولى (MVP):** منتجات التعاونيات المغربية والصناعة التقليدية
@@ -11,7 +11,7 @@
 **Rawnis30** هو مشروع لمنظومة رقمية مغربية متكاملة (**Digital Business Ecosystem**) وليست مجرد متجر إلكتروني. تهدف المنصة إلى رقمنة منتجات وخدمات التعاونيات والحرفيين والمنتجين المحليين في المغرب وربطهم بالأسواق المحلية والدولية، مع قابلية التوسع لاحقاً إلى الخدمات والسياحة.
 
 هذا المستودع هو **المصدر الواحد للحقيقة (Single Source of Truth)** ويجمع:
-1. **Company Brain** — جميع الوثائق الاستراتيجية والتجارية والتقنية والقرارات (`ADR-001` إلى `ADR-012`) والملاحظات المستقلة داخل [`company-brain/`](company-brain/README.md) و[`company-brain/notes/`](company-brain/notes/README.md).
+1. **Company Brain** — جميع الوثائق الاستراتيجية والتجارية والتقنية والقرارات (`ADR-001` إلى `ADR-013`) والملاحظات المستقلة داخل [`company-brain/`](company-brain/README.md) و[`company-brain/notes/`](company-brain/notes/README.md).
 2. **الكود المصدري للمنصة** داخل `src/` ومخطط وترحيلات قاعدة البيانات داخل `prisma/`.
 
 ## خريطة المستودع

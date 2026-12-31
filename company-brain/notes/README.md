@@ -13,6 +13,7 @@
 | `NOTE-005` | [`NOTE-005-legal-review-privacy-and-terms.md`](NOTE-005-legal-review-privacy-and-terms.md) | المراجعة القانونية الرسمية لمسودتي `/privacy` و`/terms` في المغرب | مطلوب مراجعته قانونياً | مؤجلة لما بعد بناء المنصة |
 | `NOTE-006` | [`NOTE-006-live-supabase-and-pilot-setup.md`](NOTE-006-live-supabase-and-pilot-setup.md) | ربط `Supabase` الحي وحسم مدينة الإطلاق التجريبي وأول التعاونيات | مؤجل / قرار مؤسس (`TBD`) | مفتوحة |
 | `NOTE-007` | [`NOTE-007-react-18-deprecation-and-upgrade-to-19.md`](NOTE-007-react-18-deprecation-and-upgrade-to-19.md) | تحذير تقادم دعم `React 18` في `Next.js 16` والترقية إلى `React 19` و`lucide-react 1.x` | مؤكد (`Fact`) | مُعالجة (`React 19.3.1`) |
+| `NOTE-008` | [`NOTE-008-cloudflare-r2-live-setup.md`](NOTE-008-cloudflare-r2-live-setup.md) | خطوات التفعيل الحي لـ `Cloudflare R2` (خطة مجانية — خارج Git) | مؤجل / قرار مؤسس (`TBD`) | مفتوحة |
 
 ## قالب ملاحظة جديدة (`NOTE-XXX-short-slug.md`)
 

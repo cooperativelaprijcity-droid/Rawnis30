@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   ClipboardList,
   Edit3,
+  ImagePlus,
+  Loader2,
   Package,
   Plus,
   RefreshCw,
@@ -137,6 +139,9 @@ export function VendorDashboard() {
   const [newUnitLabel, setNewUnitLabel] = useState("");
   const [newStock, setNewStock] = useState("10");
   const [newImageUrl, setNewImageUrl] = useState("");
+  const [mediaUploadConfigured, setMediaUploadConfigured] = useState<boolean | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   // تعديل سريع للمخزون
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
@@ -225,9 +230,12 @@ export function VendorDashboard() {
         currentUser.role === "SUPER_ADMIN";
 
       if (canManageVendorApis) {
-        const [productsRes, ordersRes] = await Promise.all([
+        const [productsRes, ordersRes, mediaRes] = await Promise.all([
           fetch("/api/vendor/products", { cache: "no-store" }),
           fetch("/api/vendor/orders", { cache: "no-store" }),
+          fetch("/api/vendor/media/presign", { cache: "no-store" }).catch(
+            () => null
+          ),
         ]);
 
         if (productsRes.ok) {
@@ -246,6 +254,15 @@ export function VendorDashboard() {
             data?: { orders?: VendorOrder[] };
           };
           setOrders(ordersBody.data?.orders ?? []);
+        }
+
+        if (mediaRes?.ok) {
+          const mediaBody = (await mediaRes.json().catch(() => ({}))) as {
+            data?: { configured?: boolean };
+          };
+          setMediaUploadConfigured(Boolean(mediaBody.data?.configured));
+        } else {
+          setMediaUploadConfigured(false);
         }
       }
 
@@ -277,6 +294,95 @@ export function VendorDashboard() {
     user?.role === "ADMIN" ||
     user?.role === "SUPER_ADMIN" ||
     (user?.role === "VENDOR" && approvedStores.length > 0);
+
+  const handleImageFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    // نسمح بإعادة اختيار نفس الملف عند الحاجة
+    e.target.value = "";
+    if (!file) return;
+
+    setUploadError(null);
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      const msg = "نوع الصورة غير مدعوم. يُسمح فقط بصيغ JPG وPNG وWebP.";
+      setUploadError(msg);
+      showToast("error", msg);
+      return;
+    }
+
+    const maxBytes = 5 * 1024 * 1024;
+    if (file.size <= 0 || file.size > maxBytes) {
+      const msg = "حجم الصورة يجب أن يكون أقل من 5 ميغابايت.";
+      setUploadError(msg);
+      showToast("error", msg);
+      return;
+    }
+
+    if (!newStoreId) {
+      const msg = "اختر المتجر المعتمد أولاً قبل رفع الصورة.";
+      setUploadError(msg);
+      showToast("error", msg);
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const presignRes = await fetch("/api/vendor/media/presign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          storeId: newStoreId,
+          contentType: file.type,
+          sizeBytes: file.size,
+          fileName: file.name,
+        }),
+      });
+
+      const presignBody = (await presignRes.json().catch(() => ({}))) as {
+        data?: {
+          uploadUrl?: string;
+          publicUrl?: string;
+          requiredHeaders?: Record<string, string>;
+        };
+        error?: { message?: string };
+      };
+
+      if (!presignRes.ok || !presignBody.data?.uploadUrl || !presignBody.data?.publicUrl) {
+        const msg =
+          presignBody.error?.message ?? "تعذر تجهيز رابط رفع الصورة حالياً.";
+        setUploadError(msg);
+        showToast("error", msg);
+        return;
+      }
+
+      const uploadRes = await fetch(presignBody.data.uploadUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": file.type,
+          ...(presignBody.data.requiredHeaders ?? {}),
+        },
+        body: file,
+      });
+
+      if (!uploadRes.ok) {
+        const msg = "فشل رفع الصورة إلى التخزين السحابي. تحقق من إعدادات CORS في R2.";
+        setUploadError(msg);
+        showToast("error", msg);
+        return;
+      }
+
+      setNewImageUrl(presignBody.data.publicUrl);
+      showToast("success", "تم رفع صورة المنتج بنجاح.");
+    } catch {
+      const msg = "تعذر الاتصال بخدمة رفع الصور حالياً.";
+      setUploadError(msg);
+      showToast("error", msg);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const handleCreateProduct = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -791,21 +897,93 @@ export function VendorDashboard() {
                       className="w-full rounded-xl border border-sand-300 bg-sand-50 p-3 text-sm"
                     />
 
-                    <input
-                      type="url"
-                      dir="ltr"
-                      value={newImageUrl}
-                      onChange={(e) => setNewImageUrl(e.target.value)}
-                      placeholder="رابط صورة المنتج (https://...) — اختياري حالياً"
-                      className="min-h-[44px] w-full rounded-xl border border-sand-300 bg-sand-50 px-3 text-end text-sm"
-                    />
+                    <div className="space-y-3 rounded-xl border border-sand-200 bg-sand-50/70 p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-ink">
+                          صورة المنتج (JPG / PNG / WebP — حتى 5 ميغابايت)
+                        </p>
+                        <label
+                          className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                            mediaUploadConfigured && !uploadingImage
+                              ? "border-clay bg-white text-clay hover:bg-clay hover:text-white"
+                              : "cursor-not-allowed border-sand-200 bg-sand-100 text-ink-soft"
+                          }`}
+                        >
+                          {uploadingImage ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <ImagePlus className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {uploadingImage
+                              ? "جاري الرفع..."
+                              : "رفع من الهاتف (Cloudflare R2)"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleImageFileChange}
+                            disabled={!mediaUploadConfigured || uploadingImage}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+
+                      {mediaUploadConfigured === false && (
+                        <p className="text-[11px] leading-relaxed text-ink-soft">
+                          وحدة الرفع المباشر عبر <span dir="ltr">Cloudflare R2</span> جاهزة
+                          برمجياً، وبانتظار ضبط مفاتيح البيئة في <span dir="ltr">Vercel</span>{" "}
+                          (خطة مجانية بدون تفعيل مدفوع). يمكنك حالياً لصق رابط صورة{" "}
+                          <span dir="ltr">https://</span> اختيارياً.
+                        </p>
+                      )}
+
+                      {uploadError && (
+                        <p className="text-xs font-medium text-red-700">{uploadError}</p>
+                      )}
+
+                      <input
+                        type="url"
+                        dir="ltr"
+                        value={newImageUrl}
+                        onChange={(e) => setNewImageUrl(e.target.value)}
+                        placeholder="رابط صورة المنتج (https://...) — اختياري حالياً"
+                        className="min-h-[44px] w-full rounded-xl border border-sand-300 bg-white px-3 text-end text-sm"
+                      />
+
+                      {/^https?:\/\//i.test(newImageUrl.trim()) && (
+                        <div className="flex items-center gap-3 rounded-lg border border-sand-200 bg-white p-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={newImageUrl.trim()}
+                            alt={newTitle || "معاينة صورة المنتج"}
+                            className="h-14 w-14 shrink-0 rounded-lg border border-sand-200 object-cover"
+                          />
+                          <p className="min-w-0 flex-1 truncate text-xs text-ink-muted" dir="ltr">
+                            {newImageUrl.trim()}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setNewImageUrl("")}
+                            aria-label="إزالة رابط الصورة"
+                            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-ink-soft hover:bg-sand-100 hover:text-red-700"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
 
                     <button
                       type="submit"
-                      disabled={submitting}
+                      disabled={submitting || uploadingImage}
                       className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-sand-50 hover:bg-clay disabled:opacity-60 sm:w-auto"
                     >
-                      {submitting ? "جاري الإضافة..." : "إرسال المنتج للمراجعة"}
+                      {submitting
+                        ? "جاري الإضافة..."
+                        : uploadingImage
+                          ? "انتظر اكتمال رفع الصورة..."
+                          : "إرسال المنتج للمراجعة"}
                     </button>
                   </form>
                 )}
