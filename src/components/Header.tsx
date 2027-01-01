@@ -9,7 +9,6 @@ import {
   LogOut,
   ShieldCheck,
   ShoppingBag,
-  Store,
   UserRound,
 } from "lucide-react";
 import { useCart } from "@/modules/cart/cart-context";
@@ -80,15 +79,15 @@ export function Header() {
   const isVendor = user?.role === "VENDOR";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-sand-200/80 bg-sand-50/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-sand-200 bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         {/* الشعار */}
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2.5 text-ink transition-opacity hover:opacity-80"
+          className="flex shrink-0 items-center gap-2.5 text-ink transition-opacity hover:opacity-85"
           aria-label={t.brand.homeAriaLabel}
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-clay text-sand-50">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-clay text-white shadow-sm">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -100,6 +99,7 @@ export function Header() {
               <path d="M5 20V11a7 7 0 0 1 14 0v9" />
               <path d="M9 20v-5a3 3 0 0 1 6 0v5" />
               <path d="M3 20h18" />
+              <circle cx="12" cy="8.5" r="1" fill="#D4AF37" stroke="none" />
             </svg>
           </span>
           <span className="flex flex-col leading-none">
@@ -112,32 +112,22 @@ export function Header() {
           </span>
         </Link>
 
-        {/* روابط سطح المكتب */}
+        {/* روابط سطح المكتب للجمهور والعملاء */}
         <nav className="hidden items-center gap-7 text-sm font-medium text-ink-muted md:flex">
-          <Link href="/#catalog" className="transition-colors hover:text-ink">
+          <Link href="/#catalog" className="transition-colors hover:text-clay">
             {t.header.products}
           </Link>
-          <Link href="/#cooperatives" className="transition-colors hover:text-ink">
-            {t.header.cooperatives}
-          </Link>
-          <Link href="/#how-it-works" className="transition-colors hover:text-ink">
+          <Link href="/#how-it-works" className="transition-colors hover:text-clay">
             {t.header.howItWorks}
+          </Link>
+          <Link href="/work-with-us" className="transition-colors hover:text-olive">
+            {t.header.workWithUs}
           </Link>
         </nav>
 
         {/* أزرار سريعة */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <LanguageSwitcher />
-
-          {!user && (
-            <Link
-              href="/vendor"
-              className="hidden min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-4 text-sm font-medium text-ink transition-colors hover:border-sand-300 hover:bg-sand-100 md:inline-flex"
-            >
-              <Store className="h-4 w-4 text-clay" />
-              <span>{t.header.joinAsVendor}</span>
-            </Link>
-          )}
 
           {user && isAdmin && (
             <Link
@@ -149,14 +139,16 @@ export function Header() {
             </Link>
           )}
 
-          {user && (isVendor || user.role === "CUSTOMER") && (
+          {user && (isVendor || isAdmin || user.role === "CUSTOMER") && (
             <Link
               href="/vendor/dashboard"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-3 text-xs font-semibold text-ink transition-colors hover:border-clay hover:text-clay sm:px-3.5 sm:text-sm"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-sand-200 bg-white px-3 text-xs font-semibold text-ink transition-colors hover:border-olive hover:text-olive sm:px-3.5 sm:text-sm"
             >
-              <LayoutDashboard className="h-4 w-4 text-clay" />
+              <LayoutDashboard className="h-4 w-4 text-olive" />
               <span className="hidden sm:inline">
-                {isVendor ? t.header.vendorDashboard : t.header.myVendorApplication}
+                {isVendor || isAdmin
+                  ? t.header.vendorDashboard
+                  : t.header.myVendorApplication}
               </span>
             </Link>
           )}
@@ -195,13 +187,13 @@ export function Header() {
 
           <Link
             href="/cart"
-            className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-ink px-3.5 text-sm font-medium text-sand-50 transition-colors hover:bg-clay sm:px-4"
+            className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full bg-clay px-3.5 text-sm font-semibold text-white transition-colors hover:bg-clay-dark sm:px-4"
             aria-label={t.header.cartAria(totalCount)}
           >
             <ShoppingBag className="h-4 w-4" />
             <span className="hidden sm:inline">{t.header.cart}</span>
             {totalCount > 0 && (
-              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-clay px-1.5 text-[11px] font-bold text-white">
+              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gold px-1.5 text-[11px] font-bold text-ink">
                 {totalCount}
               </span>
             )}

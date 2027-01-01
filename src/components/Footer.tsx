@@ -7,7 +7,7 @@ export function Footer() {
   const { t } = useLocale();
 
   return (
-    <footer className="border-t border-sand-200 bg-sand-100/70">
+    <footer className="border-t border-sand-200 bg-sand-100">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-sm space-y-2.5">
@@ -17,7 +17,7 @@ export function Footer() {
             <p className="text-sm leading-relaxed text-ink-muted">
               {t.footer.description}
             </p>
-            <p className="inline-block rounded-lg border border-sand-200 bg-sand-50 px-3 py-1.5 text-xs text-ink-soft">
+            <p className="inline-block rounded-lg border border-sand-200 bg-white px-3 py-1.5 text-xs text-ink-soft">
               {t.footer.mvpBadge}
             </p>
           </div>
@@ -27,22 +27,17 @@ export function Footer() {
               <h3 className="font-semibold text-ink">{t.footer.browseTitle}</h3>
               <ul className="space-y-2 text-ink-muted">
                 <li>
-                  <Link href="/#catalog" className="hover:text-ink">
+                  <Link href="/#catalog" className="hover:text-clay">
                     {t.footer.products}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#cooperatives" className="hover:text-ink">
-                    {t.footer.cooperatives}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/cart" className="hover:text-ink">
+                  <Link href="/cart" className="hover:text-clay">
                     {t.footer.cart}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/orders" className="hover:text-ink">
+                  <Link href="/orders" className="hover:text-clay">
                     {t.footer.trackOrders}
                   </Link>
                 </li>
@@ -50,21 +45,16 @@ export function Footer() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="font-semibold text-ink">{t.footer.vendorsTitle}</h3>
+              <h3 className="font-semibold text-ink">{t.footer.workWithUsTitle}</h3>
               <ul className="space-y-2 text-ink-muted">
                 <li>
-                  <Link href="/vendor" className="hover:text-ink">
-                    {t.footer.registerVendor}
+                  <Link href="/work-with-us" className="hover:text-olive">
+                    {t.footer.workWithUsLink}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/vendor/dashboard" className="hover:text-ink">
-                    {t.footer.vendorDashboard}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/admin" className="hover:text-ink">
-                    {t.footer.adminDashboard}
+                  <Link href="/#how-it-works" className="hover:text-olive">
+                    {t.footer.howItWorks}
                   </Link>
                 </li>
               </ul>
@@ -72,7 +62,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-sand-200/80 pt-6 text-xs text-ink-soft sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-sand-200 pt-6 text-xs text-ink-soft sm:flex-row sm:items-center">
           <p>{t.footer.copyright(new Date().getFullYear())}</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/privacy" className="hover:text-ink hover:underline">

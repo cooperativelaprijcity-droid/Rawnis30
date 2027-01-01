@@ -20,6 +20,7 @@
 | [`ADR-012`](ADR-012-bilingual-ar-fr-i18n-architecture.md) | دعم ثنائية اللغة (`AR / RTL` ↔ `FR / LTR`) وزر التبديل بدون تبعيات خارجية | مقبول (Accepted) | 2026-12-31 |
 | [`ADR-013`](ADR-013-cloudflare-r2-media-upload-scaffold.md) | تجهيز وحدة رفع الصور السحابي (`Cloudflare R2`) بـ `AWS4-HMAC-SHA256` بدون تبعيات خارجية | مقبول (Accepted) | 2026-12-31 |
 | [`ADR-014`](ADR-014-device-locale-and-full-portal-i18n.md) | الاكتشاف التلقائي للغة الجهاز واستكمال ترجمة `AR/FR` لبوابات البائع والإدارة والمسودات القانونية | مقبول (Accepted) | 2026-12-31 |
+| [`ADR-015`](ADR-015-customer-home-work-with-us-and-brand-colors.md) | تخصيص الرئيسية للعملاء، صفحة «اعمل معنا» (`/work-with-us`)، ولوحة الألوان الجديدة (`#E10600` / `#0B8F3B` / `#FFFFFF` / `#D4AF37`) | مقبول (Accepted) | 2027-01-01 |
 
 ## قالب قرار جديد (`ADR-XXX-title.md`)
 ```markdown

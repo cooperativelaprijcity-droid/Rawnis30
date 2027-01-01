@@ -9,6 +9,7 @@ export interface Dictionary {
     products: string;
     cooperatives: string;
     howItWorks: string;
+    workWithUs: string;
     joinAsVendor: string;
     admin: string;
     vendorDashboard: string;
@@ -25,9 +26,11 @@ export interface Dictionary {
   mobileNav: {
     ariaLabel: string;
     home: string;
+    products: string;
     cooperatives: string;
     cart: string;
     forVendors: string;
+    workWithUs: string;
   };
   footer: {
     description: string;
@@ -38,6 +41,9 @@ export interface Dictionary {
     cart: string;
     trackOrders: string;
     vendorsTitle: string;
+    workWithUsTitle: string;
+    workWithUsLink: string;
+    howItWorks: string;
     registerVendor: string;
     vendorDashboard: string;
     adminDashboard: string;
@@ -192,6 +198,26 @@ export interface Dictionary {
     orWord: string;
     adminPreviewLink: string;
   };
+  workWithUs: {
+    backHome: string;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    coopTitle: string;
+    coopDesc: string;
+    coopAction: string;
+    artisanTitle: string;
+    artisanDesc: string;
+    artisanAction: string;
+    serviceTitle: string;
+    serviceBadge: string;
+    serviceDesc: string;
+    serviceExamples: string;
+    serviceNote: string;
+    statusActiveBadge: string;
+    vendorDashboardHint: string;
+    vendorDashboardLink: string;
+  };
   notFound: {
     title: string;
     body: string;
@@ -209,6 +235,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       products: "المنتجات",
       cooperatives: "التعاونيات والحرفيون",
       howItWorks: "كيف يعمل الطلب؟",
+      workWithUs: "اعمل معنا",
       joinAsVendor: "انضم كبائع",
       admin: "الإدارة",
       vendorDashboard: "لوحة البائع",
@@ -232,9 +259,11 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
     mobileNav: {
       ariaLabel: "التنقل السفلي للهاتف",
       home: "الرئيسية",
+      products: "المنتجات",
       cooperatives: "التعاونيات",
       cart: "السلة",
       forVendors: "للبائعين",
+      workWithUs: "اعمل معنا",
     },
     footer: {
       description:
@@ -247,6 +276,9 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       cart: "سلة المشتريات",
       trackOrders: "متابعة طلباتي",
       vendorsTitle: "للبائعين",
+      workWithUsTitle: "الشراكات",
+      workWithUsLink: "اعمل معنا",
+      howItWorks: "كيف يعمل الطلب؟",
       registerVendor: "تسجيل تعاونية أو حرفي",
       vendorDashboard: "لوحة البائع",
       adminDashboard: "لوحة الإدارة",
@@ -417,6 +449,31 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       orWord: "أو",
       adminPreviewLink: "لوحة المراجعة",
     },
+    workWithUs: {
+      backHome: "العودة إلى المتجر",
+      eyebrow: "شراكات Rawnis30",
+      title: "اعمل معنا",
+      subtitle:
+        "اختر طريقة التعاون التي تناسب نشاطك. نركّز في المرحلة الأولى على منتجات التعاونيات والحرفيين مع التهيؤ لاستقبال مزودي الخدمات في المرحلة 3.",
+      coopTitle: "تعاونية",
+      coopDesc:
+        "للتعاونيات الفلاحية أو النسائية أو الحرفية الراغبة في عرض منتجاتها والوصول إلى عملاء جدد داخل المغرب.",
+      coopAction: "قدّم طلب تعاونية",
+      artisanTitle: "حرفي أو منتج مستقل",
+      artisanDesc:
+        "للصنّاع التقليديين والمنتجين المحليين الذين يملكون منتجات جاهزة وصوراً واضحة وواتساب لتأكيد الطلبات.",
+      artisanAction: "قدّم طلب حرفي",
+      serviceTitle: "مقدّم خدمة",
+      serviceBadge: "قريباً — المرحلة 3",
+      serviceDesc:
+        "نخطط لاحقاً لإضافة سوق للخدمات والسياحة ضمن منظومة Rawnis30.",
+      serviceExamples: "أمثلة: التوصيل المحلي، التصوير، التغليف، الإرشاد السياحي، أو الضيافة.",
+      serviceNote:
+        "ملاحظة: نموذج استقبال طلبات الخدمات غير مربوط بقاعدة البيانات بعد (تطبيقاً للخيار أ وADR-001)؛ سيُفعّل في مرحلة لاحقة دون أي اشتراك مدفوع الآن.",
+      statusActiveBadge: "متاح الآن",
+      vendorDashboardHint: "هل لديك طلب معتمد أو حساب بائع مسبقاً؟",
+      vendorDashboardLink: "افتح لوحة البائع",
+    },
     notFound: {
       title: "الصفحة غير موجودة",
       body: "الرابط الذي تحاول فتحه غير متوفر حالياً.",
@@ -432,6 +489,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       products: "Produits",
       cooperatives: "Coopératives & artisans",
       howItWorks: "Comment commander ?",
+      workWithUs: "Travailler avec nous",
       joinAsVendor: "Devenir vendeur",
       admin: "Admin",
       vendorDashboard: "Espace vendeur",
@@ -453,9 +511,11 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
     mobileNav: {
       ariaLabel: "Navigation mobile inférieure",
       home: "Accueil",
+      products: "Produits",
       cooperatives: "Coopératives",
       cart: "Panier",
       forVendors: "Vendeurs",
+      workWithUs: "Partenaires",
     },
     footer: {
       description:
@@ -468,6 +528,9 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       cart: "Panier",
       trackOrders: "Suivre mes commandes",
       vendorsTitle: "Pour les vendeurs",
+      workWithUsTitle: "Partenariats",
+      workWithUsLink: "Travailler avec nous",
+      howItWorks: "Comment commander ?",
       registerVendor: "Inscrire une coopérative ou un artisan",
       vendorDashboard: "Tableau vendeur",
       adminDashboard: "Tableau admin",
@@ -640,6 +703,31 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       vendorFormLink: "le formulaire vendeur",
       orWord: "ou",
       adminPreviewLink: "l'aperçu admin",
+    },
+    workWithUs: {
+      backHome: "Retour à la boutique",
+      eyebrow: "Partenariats Rawnis30",
+      title: "Travailler avec nous",
+      subtitle:
+        "Choisissez le profil adapté à votre activité. En phase 1, nous accueillons les coopératives et artisans avant d'ouvrir les services en phase 3.",
+      coopTitle: "Coopérative",
+      coopDesc:
+        "Pour les coopératives agricoles, féminines ou artisanales souhaitant présenter leurs produits à de nouveaux clients au Maroc.",
+      coopAction: "Déposer un dossier coopérative",
+      artisanTitle: "Artisan ou producteur indépendant",
+      artisanDesc:
+        "Pour les artisans et producteurs locaux disposant de produits réels, de photos claires et d'un WhatsApp actif.",
+      artisanAction: "Déposer un dossier artisan",
+      serviceTitle: "Prestataire de services",
+      serviceBadge: "Bientôt — Phase 3",
+      serviceDesc:
+        "Un espace dédié aux services et au tourisme sera ajouté dans l'écosystème Rawnis30.",
+      serviceExamples: "Exemples : livraison locale, photographie, emballage, guides touristiques ou hébergement.",
+      serviceNote:
+        "Note : le formulaire pour prestataires de services n'est pas encore relié à la base de données (Option A & ADR-001) ; il sera activé ultérieurement sans abonnement payant.",
+      statusActiveBadge: "Disponible maintenant",
+      vendorDashboardHint: "Vous avez déjà un compte vendeur ou une demande approuvée ?",
+      vendorDashboardLink: "Ouvrir l'espace vendeur",
     },
     notFound: {
       title: "Page introuvable",
