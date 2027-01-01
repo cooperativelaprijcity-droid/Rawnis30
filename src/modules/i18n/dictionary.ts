@@ -298,7 +298,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       heroNote:
         "المرحلة 1 (نسخة تجريبية للعرض): الطلبات والدفع عبر الاستلام (COD) بعد إطلاق أول تعاونيات فعلية.",
       heroImageAlt:
-        "طاولة ورشة مغربية تقليدية مضاءة بالشمس تضم فخاراً وزيت أركان ومنسوجاً صوفياً طبيعياً",
+        "بانر Rawnis30 الرسمي يضم خريطة المغرب بالأحمر والأخضر والكرة الأرضية وأيقونات السوق والتعاون والانتشار العالمي والنمو",
       coopsTitle: "التعاونيات والحرفيون",
       coopsSubtitle: "كل بائع يملك صفحة تعريفية تحكي قصة الإنتاج والمنطقة الجغرافية.",
       submitCoopProfile: "قدّم ملف تعاونيتك ←",
@@ -550,7 +550,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       heroNote:
         "Phase 1 (démonstration) : les commandes sont confirmées manuellement avec paiement à la livraison (COD).",
       heroImageAlt:
-        "Table d'atelier marocain ensoleillée présentant poterie, huile d'argan et tissage en laine naturelle",
+        "Bannière officielle Rawnis30 avec la carte du Maroc en rouge et vert, un globe terrestre et les icônes Marketplace, Coopération, Portée mondiale et Croissance",
       coopsTitle: "Coopératives & artisans",
       coopsSubtitle: "Chaque vendeur dispose d'une page dédiée présentant son histoire et sa région.",
       submitCoopProfile: "Proposer votre coopérative →",
