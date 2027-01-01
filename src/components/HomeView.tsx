@@ -62,11 +62,11 @@ export function HomeView({ categories, products, stores }: HomeViewProps) {
           </div>
 
           <div className="order-1 md:order-2 md:col-span-6">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-sand-200 bg-white shadow-soft md:aspect-[5/4]">
+            <div className="relative aspect-[3/2] overflow-hidden rounded-3xl border border-sand-200 bg-white shadow-soft">
               <img
-                src="/images/hero-craft.jpg"
+                src="/images/rawnis30-hero-banner.jpg"
                 alt={t.home.heroImageAlt}
-                className="h-full w-full object-cover object-left"
+                className="h-full w-full object-cover object-center"
               />
             </div>
           </div>
