@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, Search, Store as StoreIcon, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import type { Category, Product, Store } from "@/modules/catalog/types";
 import { useLocale } from "@/modules/i18n/locale-context";
 import {
@@ -23,10 +22,9 @@ export function CatalogBrowser({
   products,
   stores,
 }: CatalogBrowserProps) {
-  const { locale, dir, t } = useLocale();
+  const { locale, t } = useLocale();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const ForwardArrow = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   const storeMap = useMemo(() => {
     const map = new Map<string, Store>();
@@ -109,8 +107,8 @@ export function CatalogBrowser({
           onClick={() => setSelectedCategory("all")}
           className={`min-h-[40px] shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${
             selectedCategory === "all"
-              ? "bg-ink text-sand-50"
-              : "border border-sand-200 bg-white text-ink-muted hover:border-sand-300 hover:text-ink"
+              ? "bg-clay text-white"
+              : "border border-sand-200 bg-white text-ink-muted hover:border-clay/50 hover:text-ink"
           }`}
         >
           {t.catalog.all(products.length)}
@@ -127,8 +125,8 @@ export function CatalogBrowser({
               onClick={() => setSelectedCategory(cat.slug)}
               className={`min-h-[40px] shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${
                 active
-                  ? "bg-ink text-sand-50"
-                  : "border border-sand-200 bg-white text-ink-muted hover:border-sand-300 hover:text-ink"
+                  ? "bg-clay text-white"
+                  : "border border-sand-200 bg-white text-ink-muted hover:border-clay/50 hover:text-ink"
               }`}
             >
               {localizeCategory(cat, locale)}
@@ -137,7 +135,7 @@ export function CatalogBrowser({
         })}
       </div>
 
-      {/* شبكة المنتجات */}
+      {/* شبكة المنتجات فقط (بدون بطاقة استقطاب بائعين) */}
       {filteredProducts.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-sand-300 bg-sand-100/50 px-6 py-12 text-center">
           <p className="text-base font-medium text-ink">{t.catalog.noResults}</p>
@@ -147,7 +145,7 @@ export function CatalogBrowser({
               setSelectedCategory("all");
               setSearchQuery("");
             }}
-            className="mt-4 inline-flex min-h-[40px] items-center rounded-full bg-ink px-5 text-sm font-medium text-sand-50 hover:bg-clay"
+            className="mt-4 inline-flex min-h-[40px] items-center rounded-full bg-clay px-5 text-sm font-medium text-white hover:bg-clay-dark"
           >
             {t.catalog.showAll}
           </button>
@@ -161,28 +159,6 @@ export function CatalogBrowser({
               store={storeMap.get(product.storeSlug)}
             />
           ))}
-
-          {/* البطاقة السادسة: دعوة عملية لانضمام أول تعاونيات وحرفيين */}
-          <Link
-            href="/vendor"
-            className="flex min-h-[260px] flex-col justify-between rounded-2xl border border-dashed border-sand-300 bg-sand-100/70 p-6 transition-colors hover:border-clay hover:bg-clay-light/50"
-          >
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-clay shadow-sm">
-              <StoreIcon className="h-5 w-5" />
-            </div>
-
-            <div className="my-6 space-y-2">
-              <h3 className="text-lg font-bold text-ink">{t.catalog.ctaTitle}</h3>
-              <p className="text-sm leading-relaxed text-ink-muted">
-                {t.catalog.ctaBody}
-              </p>
-            </div>
-
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-clay">
-              <span>{t.catalog.ctaLink}</span>
-              <ForwardArrow className="h-4 w-4" />
-            </span>
-          </Link>
         </div>
       )}
     </section>
